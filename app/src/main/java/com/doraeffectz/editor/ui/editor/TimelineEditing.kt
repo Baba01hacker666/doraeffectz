@@ -360,13 +360,14 @@ internal fun ripplePlaybackPosition(
     }
 
     normalized.forEach { (startMs, endMs) ->
-        if (currentStartMs == null) {
+        val pendingStartMs = currentStartMs
+        if (pendingStartMs == null) {
             currentStartMs = startMs
             currentEndMs = endMs
         } else if (startMs <= currentEndMs) {
             currentEndMs = maxOf(currentEndMs, endMs)
         } else {
-            consumeRange(currentStartMs!!, currentEndMs)?.let { return timebase.fromTimelineUnit(it) }
+            consumeRange(pendingStartMs, currentEndMs)?.let { return timebase.fromTimelineUnit(it) }
             currentStartMs = startMs
             currentEndMs = endMs
         }
