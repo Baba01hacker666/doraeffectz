@@ -293,6 +293,9 @@ class JvmVisualVerificationTest {
         }.getOrDefault(false)
 
         if (managerAppeared) {
+            // The sheet is still sliding in when its semantics node first
+            // appears; clicking mid-animation can miss the close target.
+            compose.waitForIdle()
             compose.onNodeWithTag(DoraeffectzTestTags.MEDIA_MANAGER_CLOSE).performClick()
             waitUntilNoExists(DoraeffectzTestTags.MEDIA_MANAGER_PANEL)
         }
