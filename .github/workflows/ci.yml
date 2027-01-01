@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 37 packages
+        run: |
+          sdkmanager --list >/dev/null
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python validator dependencies
+        run: python -m pip install -r scripts/requirements.txt
+
+      - name: Run repository contract validators
+        run: |
+          python scripts/generate_capability_registry.py --check
+          python scripts/validate_package_identity.py --self-test
+          python scripts/validate_package_identity.py
+          python scripts/validate_public_claims.py --self-test
+          python scripts/validate_public_claims.py
+          python scripts/validate_android_audio_api_policy.py
+          python scripts/verify_otio_exports.py --self-test
+          python scripts/test_verify_otio_exports.py
+          python scripts/test_run_api37_qa.py
+
+      - name: Run JVM unit and contract tests
+        run: |
+          ./gradlew :app:testQaUnitTest --dependency-verification=off --no-daemon --max-workers=1 \
+            '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' \
+            '-Dkotlin.daemon.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m'
+
+      - name: Build debug APK
+        run: |
+          ./gradlew :app:assembleDebug --dependency-verification=off --no-daemon --max-workers=1 \
+            '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' \
+            '-Dkotlin.daemon.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m'
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: doraeffectz-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: doraeffectz-test-reports
+          path: |
+            app/build/reports/tests/
+            app/build/test-results/
+          if-no-files-found: ignore

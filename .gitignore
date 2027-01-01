@@ -1,0 +1,73 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+/app/build
+/baselineprofile/build
+/app/release
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+.env
+.zombie-build/
+.kotlin/
+# JVM hotspot crash dumps from local Gradle / Android Studio
+hs_err_pid*.log
+replay_pid*.log
+
+# Local planning docs — keep local only.
+# README.md and CHANGELOG.md are the tracked public documentation. ROADMAP.md
+# remains the local source of truth for open work; RESEARCH.md stays local.
+# The broad *.md rule below enforces this policy.
+CLAUDE.md
+.claude/
+RESEARCH.md
+ROADMAP-COMPLETED.md
+qa/
+# The app's QA source set is checked-in test input, not local QA scratch.
+!app/src/qa/
+!app/src/qa/**
+
+# Cross-project pollution — HostShield is a separate app whose research drafts
+# sometimes end up in this working tree. Block them at the .gitignore layer and
+# also lock with TrackedFilesAuditTest so they can never enter the tracked set.
+HostShield-Research-Report.md
+research/
+
+# Markdown files local-only (except README, CHANGELOG and the public docs).
+# docs/privacy-policy.md is the app's published privacy policy, so it must be
+# tracked and reachable on GitHub.
+*.md
+!README.md
+!CHANGELOG.md
+!docs/models.md
+!docs/privacy-policy.md
+!docs/translations.md
+!docs/interchange.md
+!docs/export.md
+!docs/effects-and-color.md
+!docs/features.md
+!docs/architecture.md
+!docs/building.md
+!build.md
+
+# AI config
+CODEX_CHANGELOG.md
+AGENTS.md
+.codex/
+.ai/
+PROJECT_CONTEXT.md
+CONTINUATION_PROMPT.md
+__pycache__/
+*.bak
+
+# Local scratch: device captures, UI dumps, build logs and probe builds
+work/

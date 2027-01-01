@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "publicProductName": "Doraeffectz",
+  "retiredPublicProductName": "NovaCut",
+  "applicationId": "com.doraeffectz.editor",
+  "namespace": "com.doraeffectz.editor",
+  "sourcePackage": "com.doraeffectz.editor",
+  "migrationPolicy": {
+    "applicationId": "new-product-identity",
+    "namespace": "new-product-identity",
+    "signingCertificate": "new-product-release-identity",
+    "identityChange": "new-install"
+  },
+  "nonReleaseVariants": {
+    "streaming": {
+      "applicationIdSuffix": ".streaming",
+      "purpose": "local-debug-network-streaming"
+    }
+  },
+  "providerAuthorities": [
+    "${applicationId}.androidx-startup",
+    "${applicationId}.fileprovider"
+  ],
+  "shortcutTarget": {
+    "package": "com.doraeffectz.editor",
+    "class": "com.doraeffectz.editor.MainActivity",
+    "actions": [
+      "com.doraeffectz.editor.action.NEW_PROJECT",
+      "com.doraeffectz.editor.action.OPEN_RECENT"
+    ]
+  },
+  "archiveAssociations": {
+    "extensions": [
+      ".doraeffectz",
+      ".doraeffectz-template"
+    ],
+    "mimeTypes": [
+      "application/octet-stream",
+      "application/json",
+      "application/zip",
+      "application/xml",
+      "text/xml",
+      "text/plain"
+    ]
+  },
+  "publicSurfacePaths": [
+    "README.md",
+    "docs/privacy-policy.md",
+    "app/src/main/res/values/strings.xml",
+    "app/src/main/res/values-es/strings.xml"
+  ],
+  "readmePolicyPhrases": [
+    "### Package identity and upgrade policy",
+    "`com.doraeffectz.editor`",
+    "new install with an explicit export/import path"
+  ]
+}

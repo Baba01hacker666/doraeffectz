@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Doraeffectz palette -->
+    <color name="crust">#FF05040A</color>
+    <color name="mantle">#FF0A0813</color>
+    <color name="base">#FF0D0A18</color>
+    <color name="surface0">#FF1B142C</color>
+    <color name="surface1">#FF281F3D</color>
+    <color name="surface2">#FF3A2E57</color>
+    <color name="overlay0">#FF5F537C</color>
+    <color name="overlay1">#FF8174A1</color>
+    <color name="overlay2">#FFA295C2</color>
+    <color name="subtext0">#FFA89CC4</color>
+    <color name="subtext1">#FFCFC4E8</color>
+    <color name="text">#FFF8F4FF</color>
+    <color name="lavender">#FFC7B3FF</color>
+    <color name="blue">#FF7BB8FF</color>
+    <color name="sapphire">#FF58C7F5</color>
+    <color name="sky">#FF4BE3F2</color>
+    <color name="teal">#FF45E0C8</color>
+    <color name="green">#FF6FE3A1</color>
+    <color name="yellow">#FFFFE08A</color>
+    <color name="peach">#FFFFB86B</color>
+    <color name="maroon">#FFFF8FA3</color>
+    <color name="red">#FFFF6B7A</color>
+    <color name="mauve">#FFB36BFF</color>
+    <color name="pink">#FFFF5C93</color>
+    <color name="flamingo">#FFFF9EC4</color>
+    <color name="rosewater">#FFFFD8E6</color>
+</resources>
