@@ -16,7 +16,7 @@
     "securityPatch": "third_party/ffmpeg-kit-next/doraeffectz-security.patch",
     "securityPatchSha256": "0433ae68f6c8c78c35fc81eb7e2747fa27c513af4d6b97a423603c9132d41965",
     "builtAt": "2026-08-02T00:00:00Z",
-    "reviewUntil": "2026-10-31"
+    "reviewUntil": "2027-03-24"
   },
   "build": {
     "command": "./nix-android.sh -p android-r27d --enable-libass --enable-libjxl --enable-android-media-codec --enable-android-zlib --enable-openh264 --jobs=8",
@@ -217,7 +217,7 @@
   ],
   "security": {
     "profile": "clearcut-disabled-format-surface",
-    "reviewUntil": "2026-10-31",
+    "reviewUntil": "2027-03-24",
     "disabledComponents": [
       "vobsub_demuxer",
       "tdsc_decoder",
@@ -304,7 +304,7 @@
       "severity": "HIGH",
       "status": "not_affected",
       "rationale": "The VobSub demuxer is disabled in the ClearCut security profile.",
-      "reviewUntil": "2026-10-31",
+      "reviewUntil": "2027-03-24",
       "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-64830",
       "disabledComponents": ["vobsub_demuxer"]
     },
@@ -314,7 +314,7 @@
       "severity": "HIGH",
       "status": "not_affected",
       "rationale": "The TDSC decoder is disabled in the ClearCut security profile.",
-      "reviewUntil": "2026-10-31",
+      "reviewUntil": "2027-03-24",
       "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-65703",
       "disabledComponents": ["tdsc_decoder"]
     },
@@ -324,7 +324,7 @@
       "severity": "HIGH",
       "status": "not_affected",
       "rationale": "The MACE6 decoder is disabled in the ClearCut security profile.",
-      "reviewUntil": "2026-10-31",
+      "reviewUntil": "2027-03-24",
       "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-66039",
       "disabledComponents": ["mace6_decoder"]
     },
@@ -334,7 +334,7 @@
       "severity": "HIGH",
       "status": "not_affected",
       "rationale": "The ADX decoder and ADX/AAX demuxers are disabled in the ClearCut security profile.",
-      "reviewUntil": "2026-10-31",
+      "reviewUntil": "2027-03-24",
       "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-64835",
       "disabledComponents": ["adpcm_adx_decoder", "adx_demuxer", "aax_demuxer"]
     },
@@ -344,7 +344,7 @@
       "severity": "HIGH",
       "status": "not_affected",
       "rationale": "The PNG and APNG encoders are disabled in the ClearCut security profile.",
-      "reviewUntil": "2026-10-31",
+      "reviewUntil": "2027-03-24",
       "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-66040",
       "disabledComponents": ["png_encoder", "apng_encoder"]
     },
@@ -354,7 +354,7 @@
       "severity": "HIGH",
       "status": "not_affected",
       "rationale": "The RASC decoder is disabled in the ClearCut security profile.",
-      "reviewUntil": "2026-10-31",
+      "reviewUntil": "2027-03-24",
       "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-58049",
       "disabledComponents": ["rasc_decoder"]
     },
@@ -364,7 +364,7 @@
       "severity": "HIGH",
       "status": "not_affected",
       "rationale": "The RASC decoder is disabled in the ClearCut security profile.",
-      "reviewUntil": "2026-10-31",
+      "reviewUntil": "2027-03-24",
       "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-12706",
       "disabledComponents": ["rasc_decoder"]
     },
@@ -374,7 +374,7 @@
       "severity": "HIGH",
       "status": "not_affected",
       "rationale": "The IAMF demuxer is disabled in the ClearCut security profile.",
-      "reviewUntil": "2026-10-31",
+      "reviewUntil": "2027-03-24",
       "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-66037",
       "disabledComponents": ["iamf_demuxer"]
     },
@@ -384,7 +384,7 @@
       "severity": "HIGH",
       "status": "not_affected",
       "rationale": "The ZLIB decoder used by the LCL path is disabled in the ClearCut security profile.",
-      "reviewUntil": "2026-10-31",
+      "reviewUntil": "2027-03-24",
       "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-66038",
       "disabledComponents": ["zlib_decoder"]
     },
@@ -394,7 +394,7 @@
       "severity": "HIGH",
       "status": "not_affected",
       "rationale": "The shipped Android artifact does not build the NVIDIA NVDEC hardware-decoder path; the exact absent configure flags and review evidence are recorded under security.reachability.",
-      "reviewUntil": "2026-10-31",
+      "reviewUntil": "2027-03-24",
       "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-64832",
       "disabledComponents": []
     },

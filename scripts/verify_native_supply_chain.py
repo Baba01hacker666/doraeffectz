@@ -286,11 +286,11 @@ def spdx(lock: dict) -> dict:
         "spdxVersion": "SPDX-2.3",
         "dataLicense": "CC0-1.0",
         "SPDXID": "SPDXRef-DOCUMENT",
-        "name": "ClearCut-native-dependencies",
+        "name": "Doraeffectz-native-dependencies",
         "documentNamespace": f"https://novacut.local/spdx/{namespace_hash}",
         "creationInfo": {
             "created": lock["source"]["builtAt"],
-            "creators": ["Organization: ClearCut"],
+            "creators": ["Organization: Doraeffectz"],
         },
         "packages": packages,
     }
