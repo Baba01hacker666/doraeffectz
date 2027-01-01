@@ -6,6 +6,7 @@ import java.security.MessageDigest
 import java.util.Locale
 import org.jetbrains.kotlin.gradle.plugin.getKotlinPluginVersion
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.testing.Test
 
 plugins {
@@ -23,6 +24,21 @@ fun resolveSigningSecret(vararg keys: String): String? {
 }
 
 val runtimeNoticeGeneratedDir = layout.buildDirectory.dir("generated/source/runtimeNotices")
+
+// Robolectric fetches its android-all-instrumented runtime from Maven Central at
+// test execution time, where CI runners are periodically rate-limited (HTTP 429).
+// Resolve the SDK 35 jar through Gradle instead and hand Robolectric a local
+// offline directory so test runs are deterministic and network-free.
+val robolectricRuntimeSdk = configurations.create("robolectricRuntimeSdk") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+val robolectricRuntimeDir = layout.buildDirectory.dir("robolectric-runtime")
+val prepareRobolectricRuntimeSdk by tasks.registering(Sync::class) {
+    description = "Stages the Robolectric SDK runtime jar for offline test execution."
+    from(robolectricRuntimeSdk)
+    into(robolectricRuntimeDir)
+}
 
 android {
     namespace = "com.doraeffectz.editor"
@@ -751,6 +767,9 @@ tasks.configureEach {
 }
 
 tasks.withType<Test>().configureEach {
+    dependsOn(prepareRobolectricRuntimeSdk)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
     listOf(
         "README.md",
         "LICENSE",
@@ -888,6 +907,10 @@ dependencies {
     testImplementation(libs.junit4)
     testImplementation(libs.org.json)
     testImplementation(libs.robolectric)
+    add(
+        "robolectricRuntimeSdk",
+        "org.robolectric:android-all-instrumented:15-robolectric-13954326-i7@jar",
+    )
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.compose.ui.test.junit4.accessibility)
