@@ -108,7 +108,11 @@ data class UndoHistoryEntry(
 data class DrawingPath(
     val points: List<Pair<Float, Float>>,
     val color: Long,
-    val strokeWidth: Float
+    val strokeWidth: Float,
+    /** Editor canvas width in pixels when the path was drawn; 0 for legacy paths. */
+    val canvasWidth: Float = 0f,
+    /** Editor canvas height in pixels when the path was drawn; 0 for legacy paths. */
+    val canvasHeight: Float = 0f,
 )
 
 enum class StoryboardCardStatus(val displayName: String) {

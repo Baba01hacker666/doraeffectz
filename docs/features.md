@@ -11,10 +11,14 @@ used for feature and UX research.
 
 - Multi-track timeline with video, overlay, audio, text and adjustment tracks.
 - Trim, split, slip, slide, roll, ripple delete, duplicate and compound clips.
-- Magnetic snapping, clip grouping, colored timeline markers, loop playback,
-  track lock/mute/solo/visibility and waveform thumbnails.
+- Magnetic snapping, clip grouping, colored timeline markers with previous/next
+  jump controls, loop playback, track lock/mute/solo/visibility and waveform
+  thumbnails.
 - Second-level zoom from fit-to-timeline down to frame level, with real touch
   handles for trim, clip, keyframe and mask editing.
+- Direct preview manipulation for clips, text overlays and image/video
+  overlays: tap to select, drag to move, drag corner handles to resize and use
+  the top handle to rotate.
 - 50 levels of undo/redo through the command-based edit history and autosave
   with version snapshots plus a 30-day trash.
 
@@ -25,8 +29,10 @@ used for feature and UX research.
 - Rectangle, ellipse, freehand and gradient masks with feathering, mask
   keyframes and template-matching motion tracking.
 - Color grading with lift/gamma/gain/offset wheels, RGB curves, an HSL
-  qualifier, `.cube` and `.3dl` LUT import, color matching between clips, and
-  histogram, waveform and vectorscope scopes.
+  qualifier, `.cube` and `.3dl` LUT import, color matching between clips with a
+  reference-clip picker, and histogram, waveform and vectorscope scopes.
+- Freehand drawing overlay with undo/clear whose strokes are scaled and baked
+  into the exported video.
 - Per-effect parameter panels, effect presets, effect chaining and safe-area /
   composition guides.
 
@@ -50,8 +56,9 @@ used for feature and UX research.
 
 ### Text, captions and AI
 
-- Animated text overlays, 10 animated title templates (Lottie/Media3), caption
-  styles and SRT/VTT/ASS subtitle export.
+- Animated text overlays, 10 animated title templates (Lottie/Media3), custom
+  imported TTF/OTF fonts previewed live in the text editor, caption styles and
+  SRT/VTT/ASS subtitle export.
 - On-device Auto Captions with the bundled Whisper tiny.en model; the
   multilingual Whisper path is gated behind an explicit separate model download.
 - MediaPipe Selfie Segmentation for background removal, BlazeFace smart
@@ -82,16 +89,19 @@ used for feature and UX research.
 - **Brand identity:** Doraeffectz name, `com.doraeffectz.editor` package,
   launcher icon (adaptive, monochrome and legacy mipmaps), splash/window colors
   and update metadata.
-- **Theme:** deep ink and indigo surfaces with coral-pink primary actions,
-  warm amber secondary highlights, aqua accents and violet glow details.
-  Non-high-contrast modes add gradient screen backgrounds, hero cards and
-  primary buttons while high-contrast mode preserves WCAG contrast.
+- **Theme:** quiet black and charcoal studio surfaces with white primary
+  actions, flat semantic fills and no gradients or glow effects. High-contrast
+  mode preserves WCAG contrast, and the chrome uses a custom monochrome line-icon
+  set instead of the Material icon font.
 - **Typography:** bundled Outfit regular, medium, semibold and bold faces
   wired through the Material 3 type scale.
 - **Home screen:** branded Effects Studio header, refreshed hero copy, recent
   edits section and localized GPU effects / 4K export / AI tools chips.
 - **Localization:** new home-screen copy and chips in `values`,
   `values-es` and `values-zh-rCN`.
+- **Agent-friendly modules:** preview manipulation geometry/gestures/layer,
+  color-match candidate filtering, marker navigation, custom-font preview and
+  drawing export each keep pure logic in a focused file with headless tests.
 
 ## Reference projects and licensing
 

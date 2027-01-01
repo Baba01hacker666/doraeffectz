@@ -16,17 +16,12 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.*
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -73,7 +68,6 @@ import com.doraeffectz.editor.ui.theme.DoraeffectzDialogIcon
 import com.doraeffectz.editor.ui.theme.DoraeffectzFilterChip
 import com.doraeffectz.editor.ui.theme.LocalDoraeffectzColors
 import com.doraeffectz.editor.ui.theme.DoraeffectzMetricPill
-import com.doraeffectz.editor.ui.theme.DoraeffectzPrimaryButton
 import com.doraeffectz.editor.ui.theme.DoraeffectzScreenBackground
 import com.doraeffectz.editor.ui.theme.DoraeffectzSecondaryButton
 import com.doraeffectz.editor.ui.theme.Motion
@@ -1247,14 +1241,7 @@ private fun SettingsFeedbackBanner(
     ) {
         Row(
             modifier = Modifier
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            accent.copy(alpha = if (colors.highContrast) 0.18f else 0.11f),
-                            colors.panelHighest
-                        )
-                    )
-                )
+                .background(colors.panelHighest)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             verticalAlignment = Alignment.CenterVertically

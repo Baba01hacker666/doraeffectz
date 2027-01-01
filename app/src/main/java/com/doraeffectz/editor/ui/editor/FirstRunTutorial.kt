@@ -12,16 +12,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -104,15 +100,7 @@ fun FirstRunTutorial(
                         }
                     }
                 }
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0f to semanticColors.onAccent.copy(alpha = 0.96f),
-                            0.48f to semanticColors.background.copy(alpha = 0.96f),
-                            1f to semanticColors.onAccent.copy(alpha = 0.94f)
-                        )
-                    )
-                )
+                .background(semanticColors.background.copy(alpha = 0.96f))
         )
         // Skip — quiet pill button. Bare text on a translucent backdrop is hard to discover
         // and easy to misclick; a subtle pill treatment gives it a clear affordance without
@@ -164,15 +152,7 @@ fun FirstRunTutorial(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .background(
-                            Brush.verticalGradient(
-                                colorStops = arrayOf(
-                                    0f to DoraeffectzAccents.Mauve.copy(alpha = 0.08f),
-                                    0.6f to semanticColors.panelHighest,
-                                    1f to semanticColors.panelHighest
-                                )
-                            )
-                        )
+                        .background(semanticColors.panelHighest)
                         .padding(horizontal = Spacing.xxl, vertical = Spacing.xxl)
                 ) {
                     val isFirstStep = step == 0

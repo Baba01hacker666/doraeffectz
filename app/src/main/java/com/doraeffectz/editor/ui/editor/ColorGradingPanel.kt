@@ -8,8 +8,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,14 +19,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.doraeffectz.editor.R
 import com.doraeffectz.editor.model.*
 import kotlin.math.*
@@ -56,7 +53,9 @@ fun ColorGradingPanel(
     onDragStarted: () -> Unit = {},
     onDragEnded: () -> Unit = {},
     onLutImport: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    colorMatchCandidates: List<ColorMatchCandidate> = emptyList(),
+    onColorMatch: (String) -> Unit = {},
 ) {
     val semanticColors = LocalDoraeffectzColors.current
     var activeTab by remember { mutableStateOf(ColorGradingTab.WHEELS) }
@@ -174,6 +173,14 @@ fun ColorGradingPanel(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
+
+        if (colorMatchCandidates.isNotEmpty()) {
+            ColorMatchTargetCard(
+                candidates = colorMatchCandidates,
+                onColorMatch = onColorMatch,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
         when (activeTab) {
             ColorGradingTab.WHEELS -> ColorWheelsContent(colorGrade, onColorGradeChanged, onDragStarted, onDragEnded)

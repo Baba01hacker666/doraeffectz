@@ -69,6 +69,26 @@ Instrumented QA tests require a dedicated API 37 device or emulator:
 python3 scripts/run_api37_qa.py   # managed-device baseline
 ```
 
+## Smart headless QA
+
+`scripts/smart_headless_qa.py` maps changed files (against `origin/main` plus
+working-tree changes) to the checks that cover them:
+
+- Production files try their sibling `*Test`, `*PolicyTest` and `*ContractTest`
+  classes first, then explicit concern rules such as preview manipulation,
+  color/grading/drawing, text/fonts, markers/timeline, export and persistence.
+- Changes to resources, docs or workflows select localization, README-claim and
+  CI-policy checks instead of the whole suite.
+- If a production file has no sibling or rule match, the script falls back to
+  the complete `:app:testQaUnitTest` suite so unmapped code is never skipped.
+
+```bash
+python3 scripts/smart_headless_qa.py --dry-run   # show selected checks
+python3 scripts/smart_headless_qa.py             # run validators + Gradle tests
+python3 scripts/smart_headless_qa.py --skip-tests # validators only
+python3 scripts/test_smart_headless_qa.py        # selector self-tests
+```
+
 ## Repository validators
 
 Run from the repository root:
@@ -78,8 +98,10 @@ python3 scripts/generate_capability_registry.py --check
 python3 scripts/validate_package_identity.py
 python3 scripts/validate_public_claims.py
 python3 scripts/validate_android_audio_api_policy.py
+python3 scripts/validate_ci_policy.py
 python3 scripts/verify_otio_exports.py --self-test
 python3 scripts/test_verify_otio_exports.py
+python3 scripts/test_smart_headless_qa.py
 python3 scripts/verify_native_supply_chain.py --self-test
 python3 scripts/verify_native_supply_chain.py
 python3 scripts/check_dependency_freshness.py
@@ -100,19 +122,22 @@ python3 -m pip install -r scripts/requirements.txt
 python3 scripts/verify_otio_exports.py --self-test
 ```
 
-## CI workflow
+## CI workflows
 
-`.github/workflows/ci.yml` runs on pushes and pull requests:
+CI is intentionally split so ordinary pushes do not build the app:
 
-1. Sets up JDK 21, Android SDK 37 and Python 3.
-2. Runs the Python contract validators and Python script tests, including the
-   native FFmpegKitNext supply-chain/advisory gate, SBOM generation, dependency
-   freshness check and CI provenance self-test.
-3. Runs `:app:generateNativeSbom`, `:app:verifyResolvedAdvisoryFloors` and
-   `:app:testQaUnitTest`, then builds `:app:assembleDebug` with dependency
-   verification disabled, bounded Gradle workers and heap.
-4. Verifies 16 KB native-library alignment on the universal debug APK.
-5. Uploads the debug APK and test reports as GitHub Actions artifacts.
+- `.github/workflows/ci.yml` runs on pushes and pull requests. It sets up JDK
+  21, Android SDK 37 and Python 3, runs the Python contract validators and
+  script tests (including `validate_ci_policy.py`, the native FFmpegKitNext
+  supply-chain/advisory gate, dependency freshness and CI provenance), then
+  runs `:app:generateNativeSbom`, `:app:verifyResolvedAdvisoryFloors` and
+  `:app:testQaUnitTest` with dependency verification disabled, bounded Gradle
+  workers and heap. It uploads test reports only.
+- `.github/workflows/apk-build.yml` runs on manual `workflow_dispatch` and on
+  `v*` tags. It builds `:app:assembleDebug`, verifies 16 KB page alignment on
+  the universal debug APK, and uploads ARMv7 and ARM64 as separate artifacts:
+  `doraeffectz-debug-armeabi-v7a` (`app-armeabi-v7a-debug.apk`) and
+  `doraeffectz-debug-arm64-v8a` (`app-arm64-v8a-debug.apk`).
 
 CI never deletes `gradle/verification-metadata.xml` and never needs a release
 signing key. Release signing is documented in `README.md`; a release workflow

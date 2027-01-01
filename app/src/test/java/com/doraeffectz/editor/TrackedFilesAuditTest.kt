@@ -190,6 +190,7 @@ class TrackedFilesAuditTest {
 
         private val APPROVED_AUTOMATION_FILES = setOf(
             ".github/workflows/ci.yml",
+            ".github/workflows/apk-build.yml",
         )
 
         private val REQUIRED_TRACKED = listOf(

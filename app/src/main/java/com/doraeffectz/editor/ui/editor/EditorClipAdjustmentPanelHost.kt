@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.doraeffectz.editor.R
@@ -107,13 +108,18 @@ fun BoxScope.EditorClipAdjustmentPanelHost(
                 onSeek = viewModel::seekTo
             )
             val clip = selectedClip
+            val colorMatchCandidates = remember(state.tracks, state.selectedClipId) {
+                colorMatchCandidates(state.tracks, state.selectedClipId)
+            }
             ColorGradingPanel(
                 colorGrade = clip?.colorGrade ?: ColorGrade(),
                 onColorGradeChanged = viewModel::updateClipColorGrade,
                 onDragStarted = viewModel::beginColorGradeAdjust,
                 onDragEnded = viewModel::endColorGradeAdjust,
                 onLutImport = viewModel::importLut,
-                onClose = viewModel::hideColorGrading
+                onClose = viewModel::hideColorGrading,
+                colorMatchCandidates = colorMatchCandidates,
+                onColorMatch = viewModel::colorMatchToReference,
             )
         }
     }
@@ -323,37 +329,6 @@ fun BoxScope.EditorClipAdjustmentPanelHost(
             onShowAlphaMatte = { viewModel.showToast(context.getString(R.string.editor_alpha_matte_preview)) },
             onClose = viewModel::hideChromaKey
         )
-    }
-
-    if (state.selectedClipId != null && state.panels.isOpen(PanelId.TRANSFORM)) {
-        val clip = selectedClip
-        if (clip != null) {
-            TransformOverlay(
-                positionX = clip.positionX,
-                positionY = clip.positionY,
-                scaleX = clip.scaleX,
-                scaleY = clip.scaleY,
-                rotation = clip.rotation,
-                anchorX = clip.anchorX,
-                anchorY = clip.anchorY,
-                opacity = clip.opacity,
-                previewWidth = 400f,
-                previewHeight = 225f,
-                onPositionChanged = { x, y ->
-                    state.selectedClipId?.let { viewModel.setClipTransform(it, positionX = x, positionY = y) }
-                },
-                onScaleChanged = { sx, sy ->
-                    state.selectedClipId?.let { viewModel.setClipTransform(it, scaleX = sx, scaleY = sy) }
-                },
-                onRotationChanged = { rotation ->
-                    state.selectedClipId?.let { viewModel.setClipTransform(it, rotation = rotation) }
-                },
-                onAnchorChanged = viewModel::setClipAnchor,
-                onTransformStarted = viewModel::beginTransformChange,
-                onTransformEnded = viewModel::endTransformChange,
-                modifier = Modifier.align(Alignment.Center)
-            )
-        }
     }
 
     BottomSheetSlot(

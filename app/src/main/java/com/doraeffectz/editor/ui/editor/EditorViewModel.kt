@@ -75,7 +75,6 @@ import com.doraeffectz.editor.engine.UpscaleEngine
 import com.doraeffectz.editor.engine.VideoMattingEngine
 import com.doraeffectz.editor.engine.StabilizationEngine
 import com.doraeffectz.editor.engine.StabilizationProfileManager
-import com.doraeffectz.editor.engine.StyleTransferEngine
 import com.doraeffectz.editor.engine.SmartReframeEngine
 import com.doraeffectz.editor.engine.TimelineExportCoordinator
 import com.doraeffectz.editor.engine.TrackBlendModeCapability
@@ -1811,6 +1810,9 @@ class EditorViewModel @Inject constructor(
     fun getImportedFonts(): List<Pair<String, String>> =
         fontRegistry.listImportedFonts().map { fontRegistry.fontFamilyKey(it.fileName) to it.displayName }
 
+    fun resolveCustomFontTypeface(fontFamily: String): android.graphics.Typeface? =
+        fontRegistry.resolveTypeface(fontFamily)
+
     fun importFont(uri: android.net.Uri) {
         viewModelScope.launch(Dispatchers.IO) {
             val result = fontRegistry.importFont(uri)
@@ -1825,6 +1827,16 @@ class EditorViewModel @Inject constructor(
     // --- Overlays & Markers (delegated) ---
     fun addTextOverlay(text: TextOverlay) = overlayDelegate.addTextOverlay(text)
     fun updateTextOverlay(textOverlay: TextOverlay) = overlayDelegate.updateTextOverlay(textOverlay)
+    fun beginTextOverlayAdjust() = overlayDelegate.beginTextOverlayAdjust()
+    fun updateTextOverlayTransform(
+        id: String,
+        positionX: Float? = null,
+        positionY: Float? = null,
+        scaleX: Float? = null,
+        scaleY: Float? = null,
+        rotation: Float? = null,
+    ) = overlayDelegate.updateTextOverlayTransform(id, positionX, positionY, scaleX, scaleY, rotation)
+    fun endTextOverlayAdjust() = overlayDelegate.endTextOverlayAdjust()
     fun removeTextOverlay(id: String) = overlayDelegate.removeTextOverlay(id)
     fun addImageOverlay(uri: Uri, type: ImageOverlayType = ImageOverlayType.STICKER) {
         viewModelScope.launch {
@@ -1840,20 +1852,20 @@ class EditorViewModel @Inject constructor(
         }
     }
     fun updateImageOverlay(id: String, positionX: Float? = null, positionY: Float? = null, scale: Float? = null, rotation: Float? = null, opacity: Float? = null) = overlayDelegate.updateImageOverlay(id, positionX, positionY, scale, rotation, opacity)
+    fun beginImageOverlayAdjust() = overlayDelegate.beginImageOverlayAdjust()
+    fun endImageOverlayAdjust() = overlayDelegate.endImageOverlayAdjust()
     fun removeImageOverlay(id: String) = overlayDelegate.removeImageOverlay(id)
     fun addTimelineMarker(label: String = "", color: MarkerColor = MarkerColor.BLUE) = overlayDelegate.addTimelineMarker(label, color)
     fun deleteTimelineMarker(id: String) = overlayDelegate.deleteTimelineMarker(id)
     fun applyCutList(text: String) = overlayDelegate.applyCutList(text)
 
     fun jumpToNextMarker() {
-        val current = _playheadMs.value
-        val next = _state.value.timelineMarkers.firstOrNull { it.timeMs > current + 50 }
+        val next = MarkerNavigation.nextMarker(_state.value.timelineMarkers, _playheadMs.value)
         if (next != null) seekTo(next.timeMs) else showToast(text(R.string.vm_no_next_marker_toast))
     }
 
     fun jumpToPrevMarker() {
-        val current = _playheadMs.value
-        val prev = _state.value.timelineMarkers.lastOrNull { it.timeMs < current - 50 }
+        val prev = MarkerNavigation.previousMarker(_state.value.timelineMarkers, _playheadMs.value)
         if (prev != null) seekTo(prev.timeMs) else showToast(text(R.string.vm_no_prev_marker_toast))
     }
 
@@ -5038,8 +5050,15 @@ class EditorViewModel @Inject constructor(
 
     suspend fun previewTrimEdges(): TrimEdgePreviewer.Preview? = _state.value.let { s ->
         trimEdgePreviewer.preview(
-            s.tracks, s.exportConfig, s.textOverlays.size, s.imageOverlays.size,
-            s.trackedObjects.count { it.isEnabled }, s.globalTransitions.size, s.timelineMarkers.size, s.project.frameRate,
+            tracks = s.tracks,
+            config = s.exportConfig,
+            textOverlayCount = s.textOverlays.size,
+            imageOverlayCount = s.imageOverlays.size,
+            trackedObjectCount = s.trackedObjects.count { it.isEnabled },
+            globalTransitionCount = s.globalTransitions.size,
+            pendingChapterMarkers = s.timelineMarkers.size,
+            frameRate = s.project.frameRate,
+            drawingPathCount = s.drawingPaths.size,
         )
     }
 
@@ -5833,17 +5852,42 @@ class EditorViewModel @Inject constructor(
                          scaleX: Float? = null, scaleY: Float? = null, rotation: Float? = null) {
         updateClipById(clipId) { clip ->
             clip.copy(
-                positionX = safeEditorFloat(positionX ?: clip.positionX, clip.positionX, -10f, 10f),
-                positionY = safeEditorFloat(positionY ?: clip.positionY, clip.positionY, -10f, 10f),
-                scaleX = safeEditorFloat(scaleX ?: clip.scaleX, clip.scaleX, 0.1f, 5f),
-                scaleY = safeEditorFloat(scaleY ?: clip.scaleY, clip.scaleY, 0.1f, 5f),
-                rotation = safeEditorFloat(rotation ?: clip.rotation, clip.rotation, -3600f, 3600f)
+                positionX = safeEditorFloat(
+                    positionX ?: clip.positionX,
+                    clip.positionX,
+                    -PreviewManipulationBounds.CLIP_POSITION_RANGE,
+                    PreviewManipulationBounds.CLIP_POSITION_RANGE,
+                ),
+                positionY = safeEditorFloat(
+                    positionY ?: clip.positionY,
+                    clip.positionY,
+                    -PreviewManipulationBounds.CLIP_POSITION_RANGE,
+                    PreviewManipulationBounds.CLIP_POSITION_RANGE,
+                ),
+                scaleX = safeEditorFloat(
+                    scaleX ?: clip.scaleX,
+                    clip.scaleX,
+                    PreviewManipulationBounds.CLIP_SCALE_MIN,
+                    PreviewManipulationBounds.CLIP_SCALE_MAX,
+                ),
+                scaleY = safeEditorFloat(
+                    scaleY ?: clip.scaleY,
+                    clip.scaleY,
+                    PreviewManipulationBounds.CLIP_SCALE_MIN,
+                    PreviewManipulationBounds.CLIP_SCALE_MAX,
+                ),
+                rotation = safeEditorFloat(
+                    rotation ?: clip.rotation,
+                    clip.rotation,
+                    -PreviewManipulationBounds.CLIP_ROTATION_LIMIT,
+                    PreviewManipulationBounds.CLIP_ROTATION_LIMIT,
+                )
             )
         }
-        updatePreview()
-        // saveProject() deferred to endTransformChange() — preview pinch/drag fires
-        // this method at touch-event rate. beginTransformChange + endTransformChange
-        // bracket the gesture.
+        // Composition rebuild and saveProject() are deferred to endTransformChange():
+        // replacing the preview graph on every touch event is what made direct
+        // manipulation feel janky. beginTransformChange + endTransformChange
+        // bracket the gesture; the handles update live from state.
     }
 
     fun toggleClipFlipHorizontal(clipId: String) {

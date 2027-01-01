@@ -3,7 +3,6 @@ package com.doraeffectz.editor.ui.editor
 import com.doraeffectz.editor.ui.theme.DoraeffectzAccents
 import com.doraeffectz.editor.ui.theme.LocalDoraeffectzColors
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,10 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudSync
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -28,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.doraeffectz.editor.R
@@ -137,11 +132,6 @@ private fun ScratchpadStatusPill(
     ) {
         androidx.compose.foundation.layout.Row(
             modifier = Modifier
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(accent.copy(alpha = 0.1f), semanticColors.panelHighest.copy(alpha = 0.0f))
-                    )
-                )
                 .padding(horizontal = Spacing.md, vertical = Spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
         ) {

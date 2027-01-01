@@ -9,21 +9,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.CallSplit
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.RotateRight
-import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.*
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -434,11 +426,7 @@ private fun BottomTabBar(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .width(18.dp)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(semanticColors.panel, semanticColors.panel.copy(alpha = 0f))
-                                    )
-                                )
+                                .background(semanticColors.panel.copy(alpha = 0.86f))
                         )
                     }
 
@@ -448,11 +436,7 @@ private fun BottomTabBar(
                                 .align(Alignment.CenterEnd)
                                 .fillMaxHeight()
                                 .width(18.dp)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(semanticColors.panel.copy(alpha = 0f), semanticColors.panel)
-                                    )
-                                )
+                                .background(semanticColors.panel.copy(alpha = 0.86f))
                         )
                     }
                 }
@@ -1178,7 +1162,15 @@ fun TransformPanel(
                     )
                     TransformMetricCard(
                         label = stringResource(R.string.panel_transform_scale),
-                        value = "${formatEffectValue(clip.scaleX, 0.1f, 5f)}x / ${formatEffectValue(clip.scaleY, 0.1f, 5f)}x",
+                        value = "${formatEffectValue(
+                            clip.scaleX,
+                            PreviewManipulationBounds.CLIP_SCALE_MIN,
+                            PreviewManipulationBounds.CLIP_SCALE_MAX,
+                        )}x / ${formatEffectValue(
+                            clip.scaleY,
+                            PreviewManipulationBounds.CLIP_SCALE_MIN,
+                            PreviewManipulationBounds.CLIP_SCALE_MAX,
+                        )}x",
                         accent = DoraeffectzAccents.Peach,
                         modifier = Modifier.width(metricWidth)
                     )
@@ -1212,16 +1204,44 @@ fun TransformPanel(
                 style = MaterialTheme.typography.bodyMedium
             )
             Spacer(modifier = Modifier.height(10.dp))
-            EffectSlider(stringResource(R.string.tool_position_x), clip.positionX, -1f, 1f, onTransformDragStarted, onTransformDragEnded) {
+            EffectSlider(
+                stringResource(R.string.tool_position_x),
+                clip.positionX,
+                -PreviewManipulationBounds.CLIP_POSITION_RANGE,
+                PreviewManipulationBounds.CLIP_POSITION_RANGE,
+                onTransformDragStarted,
+                onTransformDragEnded,
+            ) {
                 onTransformChanged(it, null, null, null, null)
             }
-            EffectSlider(stringResource(R.string.tool_position_y), clip.positionY, -1f, 1f, onTransformDragStarted, onTransformDragEnded) {
+            EffectSlider(
+                stringResource(R.string.tool_position_y),
+                clip.positionY,
+                -PreviewManipulationBounds.CLIP_POSITION_RANGE,
+                PreviewManipulationBounds.CLIP_POSITION_RANGE,
+                onTransformDragStarted,
+                onTransformDragEnded,
+            ) {
                 onTransformChanged(null, it, null, null, null)
             }
-            EffectSlider(stringResource(R.string.tool_scale_x), clip.scaleX, 0.1f, 5f, onTransformDragStarted, onTransformDragEnded) {
+            EffectSlider(
+                stringResource(R.string.tool_scale_x),
+                clip.scaleX,
+                PreviewManipulationBounds.CLIP_SCALE_MIN,
+                PreviewManipulationBounds.CLIP_SCALE_MAX,
+                onTransformDragStarted,
+                onTransformDragEnded,
+            ) {
                 onTransformChanged(null, null, it, null, null)
             }
-            EffectSlider(stringResource(R.string.tool_scale_y), clip.scaleY, 0.1f, 5f, onTransformDragStarted, onTransformDragEnded) {
+            EffectSlider(
+                stringResource(R.string.tool_scale_y),
+                clip.scaleY,
+                PreviewManipulationBounds.CLIP_SCALE_MIN,
+                PreviewManipulationBounds.CLIP_SCALE_MAX,
+                onTransformDragStarted,
+                onTransformDragEnded,
+            ) {
                 onTransformChanged(null, null, null, it, null)
             }
         }

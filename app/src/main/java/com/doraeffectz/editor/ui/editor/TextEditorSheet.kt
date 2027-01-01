@@ -9,16 +9,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
-import androidx.compose.material.icons.automirrored.filled.FormatAlignRight
-import androidx.compose.material.icons.filled.*
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -67,7 +63,8 @@ fun TextEditorSheet(
     onSave: (TextOverlay) -> Unit,
     onClose: () -> Unit,
     importedFonts: List<Pair<String, String>> = emptyList(),
-    onImportFont: () -> Unit = {}
+    onImportFont: () -> Unit = {},
+    resolveTypeface: (String) -> android.graphics.Typeface? = { null }
 ) {
     val semanticColors = LocalDoraeffectzColors.current
     val defaultText = stringResource(R.string.text_editor_your_text)
@@ -107,7 +104,9 @@ fun TextEditorSheet(
     )
     val fontFamilies = systemFonts + importedFonts
 
-    val previewFontFamily = remember(fontFamily) { previewFontFamily(fontFamily) }
+    val previewFont = remember(fontFamily, resolveTypeface) {
+        previewFontFamily(fontFamily, resolveTypeface)
+    }
     val previewTextAlign = when (alignment) {
         TextAlignment.LEFT -> TextAlign.Start
         TextAlignment.CENTER -> TextAlign.Center
@@ -188,15 +187,7 @@ fun TextEditorSheet(
                     .fillMaxWidth()
                     .height(150.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                semanticColors.panel.copy(alpha = 0.98f),
-                                semanticColors.panelHighest,
-                                semanticColors.panel
-                            )
-                        )
-                    )
+                    .background(semanticColors.panel)
                     .padding(20.dp),
                 contentAlignment = previewAlignment
             ) {
@@ -207,7 +198,7 @@ fun TextEditorSheet(
                     fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium,
                     fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
                     textAlign = previewTextAlign,
-                    fontFamily = previewFontFamily,
+                    fontFamily = previewFont,
                     letterSpacing = letterSpacing.sp,
                     lineHeight = (fontSize * lineHeight).sp,
                     modifier = Modifier.fillMaxWidth()
@@ -473,13 +464,6 @@ fun TextEditorSheet(
             EffectSlider(stringResource(R.string.panel_text_editor_rotation), textRotation, -180f, 180f) { textRotation = it }
         }
     }
-}
-
-private fun previewFontFamily(family: String): androidx.compose.ui.text.font.FontFamily = when (family) {
-    "serif" -> androidx.compose.ui.text.font.FontFamily.Serif
-    "monospace" -> androidx.compose.ui.text.font.FontFamily.Monospace
-    "cursive" -> androidx.compose.ui.text.font.FontFamily.Cursive
-    else -> androidx.compose.ui.text.font.FontFamily.SansSerif
 }
 
 private fun safeTextEditorFloat(value: Float, fallback: Float, min: Float, max: Float): Float {

@@ -94,6 +94,7 @@ object Media3TrimOptimizationPolicy {
         lottieOverlayCount: Int = 0,
         trackedObjectCount: Int = 0,
         globalTransitionCount: Int = 0,
+        drawingPathCount: Int = 0,
         resumeRequested: Boolean = false,
     ): Decision {
         if (!outputExtension.equals("mp4", ignoreCase = true)) {
@@ -141,7 +142,7 @@ object Media3TrimOptimizationPolicy {
             return Decision(false, Reason.SPECIAL_EXPORT)
         }
         if (textOverlayCount > 0 || imageOverlayCount > 0 || lottieOverlayCount > 0 ||
-            trackedObjectCount > 0 || globalTransitionCount > 0
+            trackedObjectCount > 0 || globalTransitionCount > 0 || drawingPathCount > 0
         ) {
             return Decision(false, Reason.OVERLAYS_OR_AUTOMATION)
         }

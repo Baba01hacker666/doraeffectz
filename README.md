@@ -4,13 +4,13 @@
 
 <h1 align="center">Doraeffectz</h1>
 
-[![Version](https://img.shields.io/badge/version-1.0.0-ff5c93)](https://github.com/Baba01hacker666/doraeffectz/releases)
-[![License](https://img.shields.io/badge/license-MIT-a6e3a1)](LICENSE)
-![Platform](https://img.shields.io/badge/platform-Android-cba6f7)
+[![Version](https://img.shields.io/badge/version-1.0.0-111111)](https://github.com/Baba01hacker666/doraeffectz/releases)
+[![License](https://img.shields.io/badge/license-MIT-555555)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Android-333333)
 
 Doraeffectz is an effects-first video editor for Android phones and tablets. You get a multi-track timeline, keyframes, color grading, GPU effects and transitions, an audio mixer and on-device AI tools, and it exports up to 4K. It's free and open source under the MIT license. There's no account to make and no ads or analytics. Your projects stay on your device.
 
-Doraeffectz 1.0 is a studio refresh built on the open-source ClearCut editing engine (MIT). The editing core, format support and on-device AI pipeline are preserved, while the product identity, launcher icon, typography and main studio surfaces were redesigned: deep ink layers, a coral-pink primary action color, warm amber highlights, aqua accents, gradient hero surfaces and the Outfit typeface. See [docs/features.md](docs/features.md) for the full feature map, [docs/architecture.md](docs/architecture.md) for how the pieces fit together, and [docs/building.md](docs/building.md) for build and CI instructions.
+Doraeffectz 1.0 is a studio refresh built on the open-source ClearCut editing engine (MIT). The editing core, format support and on-device AI pipeline are preserved, while the product identity, launcher icon, typography and main studio surfaces were redesigned into a quiet monochrome editor: black and charcoal surfaces, white primary actions, flat fills, custom line icons and the Outfit typeface. Clips, text and image/video overlays can be selected, moved, resized and rotated directly in the preview. See [docs/features.md](docs/features.md) for the full feature map, [docs/architecture.md](docs/architecture.md) for how the pieces fit together, and [docs/building.md](docs/building.md) for build and CI instructions.
 
 ## How it compares
 
@@ -24,7 +24,7 @@ Adobe Premiere and CapCut are two of the best-known mobile editors. Going only b
 
 ## Install and builds
 
-GitHub Releases is the only place Doraeffectz is published. CI builds a debug APK and runs the JVM test suite on every push and pull request; see [docs/building.md](docs/building.md) for the complete local build, test and CI instructions.
+GitHub Releases is the only place Doraeffectz is published. Push and pull-request CI runs repository validators and the JVM test suite only; debug APK builds run separately on demand or release tags, producing distinct ARMv7 and ARM64 artifacts. See [docs/building.md](docs/building.md) for the complete local build, test and CI instructions.
 
 Doraeffectz needs Android 8.0 (API 26) or newer and a GPU with OpenGL ES 3.0. Builds are split by ABI, with a universal APK for devices whose ABI is unknown:
 
@@ -52,12 +52,13 @@ With Android SDK build tools installed, `apksigner verify --print-certs <apk>` p
 
 | Area | What you get |
 | --- | --- |
-| Timeline | Video, audio, overlay, text and adjustment tracks. Trim, split, slip, slide and roll, ripple delete, clip grouping, magnetic snapping, colored markers and 50 levels of undo |
+| Timeline | Video, audio, overlay, text and adjustment tracks. Trim, split, slip, slide and roll, ripple delete, clip grouping, magnetic snapping, colored markers with previous/next jump and 50 levels of undo |
 | Speed and motion | Speed from 0.1x to 100x with ramp curves and 14 presets. Keyframes for position, scale, rotation, opacity and volume with 12 easing curves |
-| Effects and transitions | 37 GPU transitions, 38 video effects, 18 blend modes and chroma key. Rectangle, ellipse, freehand and gradient masks with feathering and motion tracking |
-| Color | Lift, gamma, gain and offset wheels, RGB curves, an HSL qualifier, `.cube` and `.3dl` LUT import, color matching between clips, plus a histogram, waveform and vectorscope |
+| Effects and transitions | 37 GPU transitions, 38 video effects, 18 blend modes and chroma key. Rectangle, ellipse, freehand and gradient masks with feathering and motion tracking; freehand drawing overlay with undo/clear and export baking |
+| Preview editing | Select clips, text overlays and image/video overlays directly in the preview; drag to move, corner handles to resize and the top handle to rotate |
+| Color | Lift, gamma, gain and offset wheels, RGB curves, an HSL qualifier, `.cube` and `.3dl` LUT import, color matching between clips with a reference-clip picker, plus a histogram, waveform and vectorscope |
 | Audio | A mixer with pan, mute, solo and VU meters, 15 audio effects, voiceover recording, beat detection, auto-duck, EBU R128 loudness normalization and DeepFilterNet 3 noise reduction |
-| Text and captions | Animated text, 10 animated title templates, caption styles, Auto Captions with the on-device Whisper tiny.en model (multilingual model path gated behind a separate download), plus SRT, VTT and ASS subtitle export |
+| Text and captions | Animated text, 10 animated title templates, custom imported TTF/OTF fonts previewed live in the text editor, caption styles, Auto Captions with the on-device Whisper tiny.en model (multilingual model path gated behind a separate download), plus SRT, VTT and ASS subtitle export |
 | Export | H.264 on every device, with HEVC, AV1 and VP9 when the phone has a hardware encoder for them. 480p to 4K, 9 platform presets, file-size targets, GIF, frame grabs, audio-only and stem exports. Every finished file is read back and checked against the settings you picked |
 | Timeline interchange | Export to OpenTimelineIO, FCPXML, CMX 3600 EDL or Doraeffectz's edit-decision JSON. Incoming interchange files go through a guarded import preview before a new project is created, with missing clips left offline to relink |
 | Projects | Autosave, version snapshots, templates, a 30-day trash, proxies for heavy footage, and Archive Transfer for moving a project to another device |
@@ -65,7 +66,7 @@ With Android SDK build tools installed, `apksigner verify --print-certs <apk>` p
 
 ### Doraeffectz studio experience
 
-- **Signature look** — deep ink and indigo surfaces with a coral-pink primary action color, warm amber highlights, aqua accents and violet glow details. Non-high-contrast modes add gradient background glows, gradient hero cards and gradient primary buttons.
+- **Signature look** — quiet black and charcoal surfaces with white primary actions, flat semantic fills and no gradients or glow effects, plus a custom monochrome line-icon set instead of the Material icon font.
 - **Outfit typography** — bundled Outfit regular, medium, semibold and bold faces wired through the Material 3 type scale.
 - **Redesigned launcher** — new adaptive, monochrome and legacy mipmap icons with matching window, splash and launcher background colors.
 - **Reworked home** — branded Effects Studio header, "Make every frame hit different" hero, refreshed recent-edits section and GPU effects / 4K export / AI tools chips, localized in English, Spanish and Simplified Chinese.
@@ -112,11 +113,11 @@ Everything marked Yes runs on the phone. Some tools need a model download first,
 ### v1.0.0 Studio edition
 
 - New Doraeffectz identity: app name, launcher icon, window and splash colors, package `com.doraeffectz.editor`, documentation and update metadata.
-- Redesigned dark studio theme: ink and indigo surfaces, coral-pink primary controls, amber secondary highlights, aqua accents, gradient backgrounds, hero cards and primary buttons.
+- Redesigned monochrome studio theme: black and charcoal surfaces, white primary controls, flat fills, custom line icons and direct preview manipulation for clips, text and image/video overlays.
 - Bundled Outfit typeface across the app.
 - Reworked projects/home dashboard with the Effects Studio header, refreshed copy and localized feature chips in English, Spanish and Simplified Chinese.
 - Full ClearCut editing engine retained: multi-track timeline, 38 GPU effects, 37 transitions, 18 blend modes, color grading and scopes, audio mixer and DSP, captions, on-device AI tools, 4K export and timeline interchange.
-- Added repository CI that builds a debug APK and runs the JVM verification suite and Python contract checks.
+- Split CI: pushes and pull requests run repository validators and the JVM verification suite only; debug APK builds run separately on demand or release tags, with ARMv7 and ARM64 uploaded as distinct per-ABI artifacts.
 
 Older upstream engine history is preserved in [CHANGELOG.md](CHANGELOG.md).
 
@@ -180,6 +181,10 @@ Pass `--dependency-verification=off` to every Gradle command below until the inh
 ./gradlew :app:assembleQa :app:assembleQaAndroidTest --dependency-verification=off
 # JVM test gate for the QA-targeted test graph
 ./gradlew :app:testQaUnitTest --dependency-verification=off
+
+# Targeted headless QA: maps changed files to the relevant tests and validators
+python3 scripts/smart_headless_qa.py --dry-run
+python3 scripts/smart_headless_qa.py
 
 # Debug builds install detect-all StrictMode policies. Violations are log-only
 # and are routed through AppLog; release builds do not install the policies.
@@ -296,7 +301,7 @@ If a future legal, ownership or distribution decision requires a different appli
 | Component | Technology |
 |-----------|-----------|
 | Language | Kotlin 2.4.21 |
-| UI | Jetpack Compose + Material 3 (Doraeffectz ink, coral-pink, amber and aqua studio theme with Outfit typeface) |
+| UI | Jetpack Compose + Material 3 (Doraeffectz monochrome studio theme with Outfit typeface and custom line icons) |
 | Video | Media3 1.11.1 (Transformer + ExoPlayer) |
 | Effects | OpenGL ES 3.0 (37 GLSL transitions plus the effect shaders) |
 | Audio DSP | Custom engine (EQ, compressor, chorus, delay, pitch shift) |
@@ -326,7 +331,7 @@ If a future legal, ownership or distribution decision requires a different appli
 ```
 com.doraeffectz.editor/
 ├── ai/                     # AI features (captions, scene detect, stabilize, auto-edit)
-├── engine/                 # Core engines (76 injectable singletons across 233 files)
+├── engine/                 # Core engines (76 injectable singletons across 235 files)
 │   ├── VideoEngine          # Media3 playback + export
 │   ├── AudioEngine          # Waveform extraction + PCM processing
 │   ├── AudioEffectsEngine   # DSP chain (EQ, compressor, chorus, etc.)
@@ -357,12 +362,13 @@ com.doraeffectz.editor/
 │   └── segmentation/        # MediaPipe selfie segmentation
 ├── model/                  # Data classes (Project, Clip, Track, Effect, etc.)
 ├── ui/
-│   ├── editor/             # Main editor (EditorScreen, EditorViewModel, 40+ panels)
-│   ├── export/             # ExportSheet, BatchExportPanel
+│   ├── editor/             # Main editor plus preview manipulation and renderer modules
+│   ├── export/             # ExportSheet, ExportHistorySection, BatchExportPanel
 │   ├── mediapicker/        # MediaPickerSheet
 │   ├── projects/           # ProjectListScreen, ProjectTemplateSheet
 │   ├── settings/           # SettingsScreen, SettingsViewModel
-│   └── theme/              # Doraeffectz ink-and-coral theme
+│   ├── icons/              # Custom monochrome line-icon set
+│   └── theme/              # Doraeffectz monochrome studio theme
 ├── MainActivity.kt         # Single activity, Compose navigation, permission handling
 └── DoraeffectzApp.kt           # Application class, notification channels
 ```

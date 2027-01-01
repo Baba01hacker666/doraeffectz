@@ -36,10 +36,11 @@ class TrimEdgePreviewer(
         globalTransitionCount: Int,
         pendingChapterMarkers: Int,
         frameRate: Int,
+        drawingPathCount: Int = 0,
     ): Preview? = withContext(Dispatchers.IO) {
         val eligibility = streamCopy.analyze(
             tracks = tracks,
-            hasEffectsOrOverlays = textOverlayCount + imageOverlayCount > 0,
+            hasEffectsOrOverlays = textOverlayCount + imageOverlayCount + drawingPathCount > 0,
             colorPolicy = config.colorPolicy,
         )
         val uri = eligibility.sourceUri
@@ -50,6 +51,7 @@ class TrimEdgePreviewer(
             imageOverlayCount = imageOverlayCount,
             resumeRequested = false,
             pendingChapterMarkers = pendingChapterMarkers,
+            drawingPathCount = drawingPathCount,
         )
         val smartTrim = !fastCopy && Media3TrimOptimizationPolicy.evaluate(
             tracks = tracks,
@@ -59,6 +61,7 @@ class TrimEdgePreviewer(
             imageOverlayCount = imageOverlayCount,
             trackedObjectCount = trackedObjectCount,
             globalTransitionCount = globalTransitionCount,
+            drawingPathCount = drawingPathCount,
         ).eligible
         val frameMs = 1_000L / frameRate.coerceIn(1, 240)
         val plan = TrimEdgePlanner.plan(TrimEdgePlanner.path(fastCopy, smartTrim), eligibility, frameMs) { startUs ->

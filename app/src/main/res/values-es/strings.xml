@@ -961,6 +961,11 @@
     <string name="color_grading_import_lut">Importar LUT (.cube/.3dl)</string>
     <string name="panel_color_grading_subtitle">Da forma al tono principal, curvas, calificadores y LUT mientras la vista previa permanece en movimiento.</string>
     <string name="color_grading_summary_title">Resumen del etalonaje</string>
+    <string name="color_match_title">Igualar color a referencia</string>
+    <string name="color_match_subtitle">Copia el equilibrio tonal de otro clip de la línea de tiempo.</string>
+    <string name="color_match_candidate_name">Clip %1$d</string>
+    <string name="marker_jump_previous">Marcador anterior</string>
+    <string name="marker_jump_next">Marcador siguiente</string>
     <string name="color_grading_qualifier_on">Calificador activado</string>
     <string name="color_grading_qualifier_off">Calificador desactivado</string>
     <string name="color_grading_tone_wheels_title">Ruedas tonales</string>

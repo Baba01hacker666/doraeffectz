@@ -9,15 +9,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Warning
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -90,14 +86,7 @@ fun AutoSaveIndicator(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 modifier = Modifier
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                accent.copy(alpha = 0.12f),
-                                Color.Transparent
-                            )
-                        )
-                    )
+                    .background(accent.copy(alpha = 0.08f))
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
                 Surface(

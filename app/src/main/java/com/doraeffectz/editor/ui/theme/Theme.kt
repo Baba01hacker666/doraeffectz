@@ -17,45 +17,44 @@ import androidx.compose.ui.unit.sp
 import com.doraeffectz.editor.R
 import com.doraeffectz.editor.engine.AppearanceMode
 
-// Doraeffectz palette - deep ink layers with a hot coral-pink, warm amber and aqua signature.
+// Doraeffectz palette - pure black studio layers with restrained monochrome accents.
+// Footage stays the focal point; chrome is quiet ink, hairline borders and white.
 object DoraPalette {
-    // Neutral creator-workspace layers. Footage stays the focal point while brand accents
-    // live in the controls, chips and highlights.
-    val Midnight = Color(0xFF07060D)
-    val Crust = Color(0xFF05040A)
-    val Mantle = Color(0xFF0A0813)
-    val Base = Color(0xFF0D0A18)
-    val Panel = Color(0xFF100C1C)
-    val PanelRaised = Color(0xFF161024)
-    val PanelHighest = Color(0xFF1F1733)
-    val CardStroke = Color(0xFF2B2245)
-    val CardStrokeStrong = Color(0xFF47376E)
-    val Glow = Color(0x66B36BFF)
-    val GlowSoft = Color(0x334BE3F2)
-    val GlowWarm = Color(0x33FFB86B)
-    val Surface0 = Color(0xFF1B142C)
-    val Surface1 = Color(0xFF281F3D)
-    val Surface2 = Color(0xFF3A2E57)
-    val Overlay0 = Color(0xFF5F537C)
-    val Overlay1 = Color(0xFF8174A1)
-    val Overlay2 = Color(0xFFA295C2)
-    val Subtext0 = Color(0xFFA89CC4)
-    val Subtext1 = Color(0xFFCFC4E8)
-    val Text = Color(0xFFF8F4FF)
-    val Lavender = Color(0xFFC7B3FF)
-    val Blue = Color(0xFF7BB8FF)
-    val Sapphire = Color(0xFF58C7F5)
-    val Sky = Color(0xFF4BE3F2)
-    val Teal = Color(0xFF45E0C8)
-    val Green = Color(0xFF6FE3A1)
-    val Yellow = Color(0xFFFFE08A)
-    val Peach = Color(0xFFFFB86B)
-    val Maroon = Color(0xFFFF8FA3)
-    val Red = Color(0xFFFF6B7A)
-    val Mauve = Color(0xFFB36BFF)
-    val Pink = Color(0xFFFF5C93)
-    val Flamingo = Color(0xFFFF9EC4)
-    val Rosewater = Color(0xFFFFD8E6)
+    val Midnight = Color(0xFF000000)
+    val Crust = Color(0xFF000000)
+    val Mantle = Color(0xFF050505)
+    val Base = Color(0xFF080808)
+    val Panel = Color(0xFF0B0B0B)
+    val PanelRaised = Color(0xFF121212)
+    val PanelHighest = Color(0xFF1A1A1A)
+    val CardStroke = Color(0xFF242424)
+    val CardStrokeStrong = Color(0xFF3A3A3A)
+    val Glow = Color(0x22FFFFFF)
+    val GlowSoft = Color(0x14FFFFFF)
+    val GlowWarm = Color(0x14FFFFFF)
+    val Surface0 = Color(0xFF141414)
+    val Surface1 = Color(0xFF1C1C1C)
+    val Surface2 = Color(0xFF262626)
+    val Overlay0 = Color(0xFF5A5A5A)
+    val Overlay1 = Color(0xFF777777)
+    val Overlay2 = Color(0xFF999999)
+    val Subtext0 = Color(0xFFA6A6A6)
+    val Subtext1 = Color(0xFFD4D4D4)
+    val Text = Color(0xFFF7F7F7)
+    val Lavender = Color(0xFFE5E5E5)
+    val Blue = Color(0xFFD0D0D0)
+    val Sapphire = Color(0xFFDADADA)
+    val Sky = Color(0xFFEFEFEF)
+    val Teal = Color(0xFFDCDCDC)
+    val Green = Color(0xFFBFD8BF)
+    val Yellow = Color(0xFFE0D6B8)
+    val Peach = Color(0xFFE0C9B8)
+    val Maroon = Color(0xFFD9B8B8)
+    val Red = Color(0xFFFF7A7A)
+    val Mauve = Color(0xFFD6D6D6)
+    val Pink = Color(0xFFF5F5F5)
+    val Flamingo = Color(0xFFE8E0E0)
+    val Rosewater = Color(0xFFF0EAEA)
 }
 
 /**
@@ -85,19 +84,19 @@ object DoraeffectzAccents {
 private val DoraeffectzDarkColorScheme = darkColorScheme(
     primary = DoraPalette.Pink,
     onPrimary = DoraPalette.Crust,
-    primaryContainer = DoraPalette.Pink.copy(alpha = 0.18f),
+    primaryContainer = DoraPalette.Pink.copy(alpha = 0.12f),
     onPrimaryContainer = DoraPalette.Pink,
     secondary = DoraPalette.Peach,
     onSecondary = DoraPalette.Crust,
-    secondaryContainer = DoraPalette.Peach.copy(alpha = 0.16f),
+    secondaryContainer = DoraPalette.Peach.copy(alpha = 0.12f),
     onSecondaryContainer = DoraPalette.Peach,
     tertiary = DoraPalette.Sky,
     onTertiary = DoraPalette.Crust,
-    tertiaryContainer = DoraPalette.Sky.copy(alpha = 0.16f),
+    tertiaryContainer = DoraPalette.Sky.copy(alpha = 0.12f),
     onTertiaryContainer = DoraPalette.Sky,
     error = DoraPalette.Red,
     onError = DoraPalette.Crust,
-    errorContainer = DoraPalette.Red.copy(alpha = 0.3f),
+    errorContainer = DoraPalette.Red.copy(alpha = 0.22f),
     onErrorContainer = DoraPalette.Red,
     background = DoraPalette.Midnight,
     onBackground = DoraPalette.Text,
@@ -121,39 +120,39 @@ private val DoraeffectzDarkColorScheme = darkColorScheme(
 
 private val DoraeffectzHighContrastColorScheme = darkColorScheme(
     primary = DoraPalette.Pink,
-    onPrimary = DoraPalette.Crust,
+    onPrimary = Color(0xFF000000),
     primaryContainer = DoraPalette.Pink,
-    onPrimaryContainer = DoraPalette.Crust,
+    onPrimaryContainer = Color(0xFF000000),
     secondary = DoraPalette.Green,
-    onSecondary = DoraPalette.Crust,
+    onSecondary = Color(0xFF000000),
     secondaryContainer = DoraPalette.Green,
-    onSecondaryContainer = DoraPalette.Crust,
+    onSecondaryContainer = Color(0xFF000000),
     tertiary = DoraPalette.Peach,
-    onTertiary = DoraPalette.Crust,
+    onTertiary = Color(0xFF000000),
     tertiaryContainer = DoraPalette.Peach,
-    onTertiaryContainer = DoraPalette.Crust,
+    onTertiaryContainer = Color(0xFF000000),
     error = DoraPalette.Red,
-    onError = DoraPalette.Crust,
+    onError = Color(0xFF000000),
     errorContainer = DoraPalette.Red,
-    onErrorContainer = DoraPalette.Crust,
-    background = Color(0xFF050409),
+    onErrorContainer = Color(0xFF000000),
+    background = Color(0xFF000000),
     onBackground = Color(0xFFFFFFFF),
-    surface = Color(0xFF09070F),
+    surface = Color(0xFF050505),
     onSurface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFF120E1F),
-    onSurfaceVariant = Color(0xFFF8F4FF),
-    outline = Color(0xFFF8F4FF),
-    outlineVariant = Color(0xFFCFC4E8),
+    surfaceVariant = Color(0xFF121212),
+    onSurfaceVariant = Color(0xFFF7F7F7),
+    outline = Color(0xFFF7F7F7),
+    outlineVariant = Color(0xFFD4D4D4),
     inverseSurface = Color(0xFFFFFFFF),
-    inverseOnSurface = Color(0xFF050409),
+    inverseOnSurface = Color(0xFF000000),
     inversePrimary = DoraPalette.Pink,
-    surfaceDim = Color(0xFF050409),
-    surfaceBright = Color(0xFF1B1430),
-    surfaceContainerLowest = Color(0xFF050409),
-    surfaceContainerLow = Color(0xFF09070F),
-    surfaceContainer = Color(0xFF0D0A18),
-    surfaceContainerHigh = Color(0xFF120E1F),
-    surfaceContainerHighest = Color(0xFF1B1430)
+    surfaceDim = Color(0xFF000000),
+    surfaceBright = Color(0xFF1C1C1C),
+    surfaceContainerLowest = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF050505),
+    surfaceContainer = Color(0xFF0A0A0A),
+    surfaceContainerHigh = Color(0xFF121212),
+    surfaceContainerHighest = Color(0xFF1C1C1C)
 )
 
 data class DoraeffectzSemanticColors(
@@ -209,33 +208,33 @@ object DoraeffectzThemeDefaults {
         AppearanceMode.HIGH_CONTRAST_DARK -> DoraeffectzSemanticColors(
             mode = resolvedMode,
             highContrast = true,
-            background = Color(0xFF05070D),
-            backgroundMid = Color(0xFF070A12),
-            panel = Color(0xFF070A12),
-            panelRaised = Color(0xFF0C111D),
-            panelHighest = Color(0xFF172033),
-            cardStroke = Color(0xFFBAC2DE),
-            cardStrokeStrong = Color(0xFFF4F7FF),
+            background = Color(0xFF000000),
+            backgroundMid = Color(0xFF000000),
+            panel = Color(0xFF050505),
+            panelRaised = Color(0xFF0A0A0A),
+            panelHighest = Color(0xFF141414),
+            cardStroke = Color(0xFF9C9C9C),
+            cardStrokeStrong = Color(0xFFF7F7F7),
             text = Color(0xFFFFFFFF),
-            subtext = Color(0xFFF4F7FF),
+            subtext = Color(0xFFF7F7F7),
             subtextStrong = Color(0xFFFFFFFF),
-            disabledText = Color(0xFFBAC2DE),
-            accent = DoraPalette.Pink,
-            accentSecondary = DoraPalette.Peach,
+            disabledText = Color(0xFFDFDFDF),
+            accent = Color(0xFFF7F7F7),
+            accentSecondary = Color(0xFFD4D4D4),
             success = DoraPalette.Green,
-            warning = DoraPalette.Peach,
+            warning = DoraPalette.Yellow,
             danger = DoraPalette.Red,
             focusRing = Color(0xFFFFFFFF),
             canvas = Color(0xFF000000),
-            selectedSurface = DoraPalette.Pink,
-            disabledSurface = Color(0xFF111827),
-            surfaceBase = Color(0xFF0C111D),
-            surfaceLow = Color(0xFF172033),
-            surface = Color(0xFF24324A),
-            surfaceHigh = Color(0xFF24324A),
-            overlay = Color(0xFFBAC2DE),
-            overlayStrong = Color(0xFFF4F7FF),
-            onAccent = Color(0xFF05070D),
+            selectedSurface = Color(0xFFF7F7F7),
+            disabledSurface = Color(0xFF141414),
+            surfaceBase = Color(0xFF050505),
+            surfaceLow = Color(0xFF0A0A0A),
+            surface = Color(0xFF141414),
+            surfaceHigh = Color(0xFF1C1C1C),
+            overlay = Color(0xFFB0B0B0),
+            overlayStrong = Color(0xFFF7F7F7),
+            onAccent = Color(0xFF000000),
         )
         AppearanceMode.DARK -> DoraeffectzSemanticColors(
             mode = AppearanceMode.DARK,
@@ -254,11 +253,11 @@ object DoraeffectzThemeDefaults {
             accent = DoraPalette.Pink,
             accentSecondary = DoraPalette.Peach,
             success = DoraPalette.Green,
-            warning = DoraPalette.Peach,
+            warning = DoraPalette.Yellow,
             danger = DoraPalette.Red,
             focusRing = DoraPalette.Pink,
             canvas = Color(0xFF000000),
-            selectedSurface = DoraPalette.Pink.copy(alpha = 0.16f),
+            selectedSurface = DoraPalette.Pink.copy(alpha = 0.14f),
             disabledSurface = DoraPalette.PanelHighest.copy(alpha = 0.48f),
             surfaceBase = DoraPalette.Base,
             surfaceLow = DoraPalette.Surface0,

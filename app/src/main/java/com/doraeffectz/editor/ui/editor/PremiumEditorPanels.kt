@@ -19,8 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -165,13 +163,7 @@ fun PremiumPanelCard(
     ) {
         Box(
             modifier = Modifier.background(
-                Brush.verticalGradient(
-                    colorStops = arrayOf(
-                        0f to accent.copy(alpha = if (colors.highContrast) 0.16f else 0.10f),
-                        0.54f to colors.panelHighest,
-                        1f to colors.panelRaised.copy(alpha = 0.96f)
-                    )
-                )
+                accent.copy(alpha = if (colors.highContrast) 0.10f else 0.06f)
             )
         ) {
             Column(

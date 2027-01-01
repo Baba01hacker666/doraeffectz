@@ -19,14 +19,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -716,19 +714,13 @@ private fun ProjectHomeHero(
     val maximumHeight = (LocalConfiguration.current.screenHeightDp * 0.62f)
         .coerceAtLeast(320f)
         .dp
-    val headerBrush = if (colors.highContrast) {
-        Brush.verticalGradient(listOf(colors.background, colors.background))
-    } else {
-        Brush.verticalGradient(
-            listOf(colors.panelRaised, colors.backgroundMid, colors.backgroundMid, colors.background)
-        )
-    }
+    val headerColor = if (colors.highContrast) colors.background else colors.backgroundMid
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = maximumHeight)
             .verticalScroll(rememberScrollState())
-            .background(headerBrush)
+            .background(headerColor)
             .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
@@ -740,11 +732,7 @@ private fun ProjectHomeHero(
                 modifier = Modifier
                     .size(42.dp)
                     .clip(RoundedCornerShape(Radius.md))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(colors.accent, colors.accentSecondary)
-                        )
-                    ),
+                    .background(colors.accent),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

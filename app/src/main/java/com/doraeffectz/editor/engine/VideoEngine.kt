@@ -794,6 +794,7 @@ class VideoEngine @Inject constructor(
         lottieOverlays: List<LottieOverlaySpec> = emptyList(),
         trackedObjects: List<TrackedObject> = emptyList(),
         globalTransitions: List<GlobalTransition> = emptyList(),
+        drawingPaths: List<com.doraeffectz.editor.model.DrawingPath> = emptyList(),
         resumableOnInterruption: Boolean = false,
         onProgress: (Float) -> Unit = {},
         onComplete: () -> Unit = {},
@@ -856,6 +857,7 @@ class VideoEngine @Inject constructor(
                 lottieOverlayCount = lottieOverlays.size,
                 trackedObjectCount = trackedObjects.count { it.isEnabled },
                 globalTransitionCount = globalTransitions.size,
+                drawingPathCount = drawingPaths.size,
                 resumeRequested = resumeFromFile != null,
             )
             AppLog.d(
@@ -887,6 +889,7 @@ class VideoEngine @Inject constructor(
                 lottieOverlays = lottieOverlays,
                 trackedObjects = trackedObjects,
                 globalTransitions = globalTransitions,
+                drawingPaths = drawingPaths,
                 durationOverrideMs = timelineDurationMsOverride,
                 trimOptimizationEnabled = trimOptimizationDecision.eligible,
                 degradationLedger = degradationLedger,
@@ -1366,6 +1369,7 @@ class VideoEngine @Inject constructor(
         imageOverlays: List<ImageOverlay> = emptyList(),
         lottieOverlays: List<LottieOverlaySpec> = emptyList(),
         trackedObjects: List<TrackedObject> = emptyList(),
+        drawingPaths: List<com.doraeffectz.editor.model.DrawingPath> = emptyList(),
         onProgress: (Float) -> Unit = {},
         onComplete: () -> Unit = {},
         onError: (Exception) -> Unit = {},
@@ -1382,7 +1386,7 @@ class VideoEngine @Inject constructor(
         }
         if (textOverlays.isNotEmpty() || imageOverlays.isNotEmpty() ||
             lottieOverlays.isNotEmpty() || trackedObjects.any { it.isEnabled } ||
-            config.drawsCaptions(tracks)
+            drawingPaths.isNotEmpty() || config.drawsCaptions(tracks)
         ) {
             AppLog.d(TAG, "Mixed export skipped: overlays or tracked objects require whole-timeline Transformer")
             return false
@@ -1731,6 +1735,7 @@ class VideoEngine @Inject constructor(
         lottieOverlayCount: Int,
         trackedObjectCount: Int,
         globalTransitionCount: Int,
+        drawingPathCount: Int,
         resumeRequested: Boolean,
     ): Media3TrimOptimizationPolicy.Decision {
         val inputMimeType = resolveTrimOptimizationInputMimeType(tracks)
@@ -1744,6 +1749,7 @@ class VideoEngine @Inject constructor(
             lottieOverlayCount = lottieOverlayCount,
             trackedObjectCount = trackedObjectCount,
             globalTransitionCount = globalTransitionCount,
+            drawingPathCount = drawingPathCount,
             resumeRequested = resumeRequested,
         )
     }
@@ -1757,6 +1763,7 @@ class VideoEngine @Inject constructor(
         lottieOverlays: List<LottieOverlaySpec>,
         trackedObjects: List<TrackedObject>,
         globalTransitions: List<GlobalTransition> = emptyList(),
+        drawingPaths: List<com.doraeffectz.editor.model.DrawingPath> = emptyList(),
         durationOverrideMs: Long? = null,
         trimOptimizationEnabled: Boolean = false,
         degradationLedger: RenderDegradationLedger? = null,
@@ -1832,6 +1839,7 @@ class VideoEngine @Inject constructor(
             imageOverlays = imageOverlays,
             lottieOverlays = lottieOverlays,
             trackedObjects = trackedObjects,
+            drawingPaths = drawingPaths,
             captions = burnedCaptions,
             hdrOutput = hdrOutput,
             degradationLedger = degradationLedger,
@@ -1963,6 +1971,7 @@ class VideoEngine @Inject constructor(
         imageOverlays: List<ImageOverlay>,
         lottieOverlays: List<LottieOverlaySpec>,
         trackedObjects: List<TrackedObject>,
+        drawingPaths: List<com.doraeffectz.editor.model.DrawingPath> = emptyList(),
         captions: List<com.doraeffectz.editor.model.Caption> = emptyList(),
         hdrOutput: Boolean = false,
         previewMode: Boolean = false,
@@ -1993,6 +2002,7 @@ class VideoEngine @Inject constructor(
                     imageOverlays = imageOverlays,
                     lottieOverlays = lottieOverlays,
                     trackedObjects = trackedObjects,
+                    drawingPaths = drawingPaths,
                     captions = captions,
                     hdrOutput = hdrOutput,
                     globalTransitions = globalTransitions,
@@ -2026,6 +2036,7 @@ class VideoEngine @Inject constructor(
         imageOverlays: List<ImageOverlay>,
         lottieOverlays: List<LottieOverlaySpec>,
         trackedObjects: List<TrackedObject>,
+        drawingPaths: List<com.doraeffectz.editor.model.DrawingPath> = emptyList(),
         captions: List<com.doraeffectz.editor.model.Caption> = emptyList(),
         hdrOutput: Boolean = false,
         globalTransitions: List<GlobalTransition> = emptyList(),
@@ -2067,6 +2078,7 @@ class VideoEngine @Inject constructor(
                             imageOverlays = imageOverlays,
                             lottieOverlays = lottieOverlays,
                             trackedObjects = trackedObjects,
+                            drawingPaths = drawingPaths,
                             captions = captions,
                             hdrOutput = hdrOutput,
                             nextClipTransition = nextTransition,
@@ -2097,6 +2109,7 @@ class VideoEngine @Inject constructor(
         imageOverlays: List<ImageOverlay>,
         lottieOverlays: List<LottieOverlaySpec>,
         trackedObjects: List<TrackedObject>,
+        drawingPaths: List<com.doraeffectz.editor.model.DrawingPath> = emptyList(),
         captions: List<com.doraeffectz.editor.model.Caption> = emptyList(),
         hdrOutput: Boolean = false,
         nextClipTransition: Transition? = null,
@@ -2238,6 +2251,13 @@ class VideoEngine @Inject constructor(
                             outputFrameWidth = safeDimensions.width,
                         )?.let { add(it) }
                     }
+                }
+                if (drawingPaths.isNotEmpty()) {
+                    ExportDrawingOverlay.create(
+                        drawingPaths = drawingPaths,
+                        outputWidth = safeDimensions.width,
+                        outputHeight = safeDimensions.height,
+                    )?.let { add(it) }
                 }
                 config.watermark?.let { watermark ->
                     ExportWatermarkOverlay.create(

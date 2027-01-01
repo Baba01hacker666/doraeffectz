@@ -20,17 +20,14 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import com.doraeffectz.editor.R
 import kotlin.math.*
-
-private const val HANDLE_RADIUS = 10f
-private const val ROTATE_HANDLE_DISTANCE = 40f
 
 /**
  * On-screen transform handles overlaid on the video preview.
@@ -54,8 +51,14 @@ fun TransformOverlay(
     onAnchorChanged: (Float, Float) -> Unit,
     onTransformStarted: () -> Unit,
     onTransformEnded: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    interactive: Boolean = true
 ) {
+    val density = LocalDensity.current
+    val handleRadiusPx = with(density) { PreviewManipulationBounds.HANDLE_RADIUS.toPx() }
+    val rotateHandleDistancePx = with(density) {
+        PreviewManipulationBounds.ROTATE_HANDLE_DISTANCE.toPx()
+    }
     var isDragging by remember { mutableStateOf(false) }
     var activeHandle by remember { mutableStateOf(HandleType.NONE) }
     var dragStartOffset by remember { mutableStateOf(Offset.Zero) }
@@ -81,94 +84,121 @@ fun TransformOverlay(
         onTransformEnded()
         return true
     }
+    val bounds = PreviewManipulationBounds
+    val panDelta = bounds.CLIP_ACCESSIBILITY_PAN_DELTA
+    val scaleStep = bounds.CLIP_ACCESSIBILITY_SCALE_STEP
+    val rotationStep = bounds.CLIP_ACCESSIBILITY_ROTATION_STEP
+    val positionLimit = bounds.CLIP_POSITION_RANGE
+    val scaleMin = bounds.CLIP_SCALE_MIN
+    val scaleMax = bounds.CLIP_SCALE_MAX
+    val anchorMin = bounds.ANCHOR_MIN
+    val anchorMax = bounds.ANCHOR_MAX
     val accessibilityActions = listOf(
         CustomAccessibilityAction(stringResource(R.string.accessibility_move_left)) {
             runAccessibilityTransform {
-                onPositionChanged((positionX - 0.05f).coerceIn(-1f, 1f), positionY)
+                onPositionChanged(
+                    (positionX - panDelta).coerceIn(-positionLimit, positionLimit),
+                    positionY,
+                )
             }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_move_right)) {
             runAccessibilityTransform {
-                onPositionChanged((positionX + 0.05f).coerceIn(-1f, 1f), positionY)
+                onPositionChanged(
+                    (positionX + panDelta).coerceIn(-positionLimit, positionLimit),
+                    positionY,
+                )
             }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_move_up)) {
             runAccessibilityTransform {
-                onPositionChanged(positionX, (positionY - 0.05f).coerceIn(-1f, 1f))
+                onPositionChanged(
+                    positionX,
+                    (positionY - panDelta).coerceIn(-positionLimit, positionLimit),
+                )
             }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_move_down)) {
             runAccessibilityTransform {
-                onPositionChanged(positionX, (positionY + 0.05f).coerceIn(-1f, 1f))
+                onPositionChanged(
+                    positionX,
+                    (positionY + panDelta).coerceIn(-positionLimit, positionLimit),
+                )
             }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_increase_scale)) {
             runAccessibilityTransform {
                 onScaleChanged(
-                    (scaleX + 0.1f).coerceIn(0.1f, 5f),
-                    (scaleY + 0.1f).coerceIn(0.1f, 5f),
+                    (scaleX + scaleStep).coerceIn(scaleMin, scaleMax),
+                    (scaleY + scaleStep).coerceIn(scaleMin, scaleMax),
                 )
             }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_decrease_scale)) {
             runAccessibilityTransform {
                 onScaleChanged(
-                    (scaleX - 0.1f).coerceIn(0.1f, 5f),
-                    (scaleY - 0.1f).coerceIn(0.1f, 5f),
+                    (scaleX - scaleStep).coerceIn(scaleMin, scaleMax),
+                    (scaleY - scaleStep).coerceIn(scaleMin, scaleMax),
                 )
             }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_widen)) {
             runAccessibilityTransform {
-                onScaleChanged((scaleX + 0.1f).coerceIn(0.1f, 5f), scaleY)
+                onScaleChanged((scaleX + scaleStep).coerceIn(scaleMin, scaleMax), scaleY)
             }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_narrow)) {
             runAccessibilityTransform {
-                onScaleChanged((scaleX - 0.1f).coerceIn(0.1f, 5f), scaleY)
+                onScaleChanged((scaleX - scaleStep).coerceIn(scaleMin, scaleMax), scaleY)
             }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_make_taller)) {
             runAccessibilityTransform {
-                onScaleChanged(scaleX, (scaleY + 0.1f).coerceIn(0.1f, 5f))
+                onScaleChanged(scaleX, (scaleY + scaleStep).coerceIn(scaleMin, scaleMax))
             }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_make_shorter)) {
             runAccessibilityTransform {
-                onScaleChanged(scaleX, (scaleY - 0.1f).coerceIn(0.1f, 5f))
+                onScaleChanged(scaleX, (scaleY - scaleStep).coerceIn(scaleMin, scaleMax))
             }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_rotate_counterclockwise)) {
-            runAccessibilityTransform { onRotationChanged(rotation - 5f) }
+            runAccessibilityTransform {
+                onRotationChanged(
+                    (rotation - rotationStep).coerceIn(-bounds.CLIP_ROTATION_LIMIT, bounds.CLIP_ROTATION_LIMIT)
+                )
+            }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_rotate_clockwise)) {
-            runAccessibilityTransform { onRotationChanged(rotation + 5f) }
+            runAccessibilityTransform {
+                onRotationChanged(
+                    (rotation + rotationStep).coerceIn(-bounds.CLIP_ROTATION_LIMIT, bounds.CLIP_ROTATION_LIMIT)
+                )
+            }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_move_anchor_left)) {
             runAccessibilityTransform {
-                onAnchorChanged((anchorX - 0.05f).coerceIn(0f, 1f), anchorY)
+                onAnchorChanged((anchorX - panDelta).coerceIn(anchorMin, anchorMax), anchorY)
             }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_move_anchor_right)) {
             runAccessibilityTransform {
-                onAnchorChanged((anchorX + 0.05f).coerceIn(0f, 1f), anchorY)
+                onAnchorChanged((anchorX + panDelta).coerceIn(anchorMin, anchorMax), anchorY)
             }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_move_anchor_up)) {
             runAccessibilityTransform {
-                onAnchorChanged(anchorX, (anchorY - 0.05f).coerceIn(0f, 1f))
+                onAnchorChanged(anchorX, (anchorY - panDelta).coerceIn(anchorMin, anchorMax))
             }
         },
         CustomAccessibilityAction(stringResource(R.string.accessibility_move_anchor_down)) {
             runAccessibilityTransform {
-                onAnchorChanged(anchorX, (anchorY + 0.05f).coerceIn(0f, 1f))
+                onAnchorChanged(anchorX, (anchorY + panDelta).coerceIn(anchorMin, anchorMax))
             }
         },
     )
-
-    Canvas(
-        modifier = modifier
-            .fillMaxSize()
+    val gestureModifier = if (interactive) {
+        Modifier
             .pointerInput(positionX, positionY, scaleX, scaleY, rotation, previewWidth, previewHeight) {
                 detectTransformGesturesWithLifecycle(
                     onGestureStart = {
@@ -187,14 +217,14 @@ fun TransformOverlay(
                         )
                         if (dx != 0f || dy != 0f) {
                             onPositionChanged(
-                                (positionX + dx).coerceIn(-1f, 1f),
-                                (positionY + dy).coerceIn(-1f, 1f)
+                                (positionX + dx).coerceIn(-positionLimit, positionLimit),
+                                (positionY + dy).coerceIn(-positionLimit, positionLimit)
                             )
                         }
                         if (abs(zoom - 1f) > 0.001f) {
                             onScaleChanged(
-                                (scaleX * zoom).coerceIn(0.1f, 5f),
-                                (scaleY * zoom).coerceIn(0.1f, 5f)
+                                (scaleX * zoom).coerceIn(scaleMin, scaleMax),
+                                (scaleY * zoom).coerceIn(scaleMin, scaleMax)
                             )
                         }
                         if (abs(gestureRotation) > 0.1f) {
@@ -209,12 +239,11 @@ fun TransformOverlay(
                 )
             }
             .pointerInput(positionX, positionY, scaleX, scaleY, rotation, previewWidth, previewHeight) {
+                var dragStarted = false
                 detectDragGestures(
                     orientationLock = null,
                     onDragStart = { down, _, _ ->
                         val offset = down.position
-                        onTransformStarted()
-                        isDragging = true
                         dragStartOffset = offset
                         startScaleX = scaleX
                         startScaleY = scaleY
@@ -241,46 +270,54 @@ fun TransformOverlay(
                             Offset(centerX + hw, centerY + hh), // BR
                             Offset(centerX - hw, centerY + hh), // BL
                         )
-                        val rotatePos = Offset(centerX, centerY - hh - ROTATE_HANDLE_DISTANCE)
+                        val rotatePos = Offset(centerX, centerY - hh - rotateHandleDistancePx)
+                        val hitRadius = handleRadiusPx * bounds.HANDLE_HIT_RADIUS_FACTOR
 
                         activeHandle = when {
-                            offset.distTo(corners[0]) < HANDLE_RADIUS * 3 -> HandleType.SCALE_TL
-                            offset.distTo(corners[1]) < HANDLE_RADIUS * 3 -> HandleType.SCALE_TR
-                            offset.distTo(corners[2]) < HANDLE_RADIUS * 3 -> HandleType.SCALE_BR
-                            offset.distTo(corners[3]) < HANDLE_RADIUS * 3 -> HandleType.SCALE_BL
-                            offset.distTo(rotatePos) < HANDLE_RADIUS * 3 -> HandleType.ROTATE
-                            offset.distTo(Offset(centerX, centerY)) < HANDLE_RADIUS * 3 -> HandleType.ANCHOR
+                            offset.distTo(corners[0]) < hitRadius -> HandleType.SCALE_TL
+                            offset.distTo(corners[1]) < hitRadius -> HandleType.SCALE_TR
+                            offset.distTo(corners[2]) < hitRadius -> HandleType.SCALE_BR
+                            offset.distTo(corners[3]) < hitRadius -> HandleType.SCALE_BL
+                            offset.distTo(rotatePos) < hitRadius -> HandleType.ROTATE
+                            offset.distTo(Offset(centerX, centerY)) < hitRadius -> HandleType.ANCHOR
                             isInsideBounds(offset, centerX, centerY, hw, hh) -> HandleType.MOVE
                             else -> HandleType.NONE
                         }
+                        dragStarted = activeHandle != HandleType.NONE
+                        if (dragStarted) {
+                            isDragging = true
+                            onTransformStarted()
+                        }
                     },
                     onDrag = { change, dragAmount ->
+                        if (!dragStarted) return@detectDragGestures
                         when (activeHandle) {
                             HandleType.MOVE -> {
                                 val dx = dragAmount.x / (size.width / 2f)
                                 val dy = dragAmount.y / (size.height / 2f)
                                 onPositionChanged(
-                                    (positionX + dx).coerceIn(-1f, 1f),
-                                    (positionY + dy).coerceIn(-1f, 1f)
+                                    (positionX + dx).coerceIn(-positionLimit, positionLimit),
+                                    (positionY + dy).coerceIn(-positionLimit, positionLimit)
                                 )
                             }
                             HandleType.SCALE_TL, HandleType.SCALE_TR,
                             HandleType.SCALE_BR, HandleType.SCALE_BL -> {
                                 val dx = (change.position.x - dragStartOffset.x) / size.width
                                 val dy = (change.position.y - dragStartOffset.y) / size.height
+                                val dragGain = bounds.CLIP_SCALE_DRAG_GAIN
                                 val scaleFactor = when (activeHandle) {
-                                    HandleType.SCALE_BR, HandleType.SCALE_TR -> 1f + dx * 2f
-                                    HandleType.SCALE_TL, HandleType.SCALE_BL -> 1f - dx * 2f
+                                    HandleType.SCALE_BR, HandleType.SCALE_TR -> 1f + dx * dragGain
+                                    HandleType.SCALE_TL, HandleType.SCALE_BL -> 1f - dx * dragGain
                                     else -> 1f
                                 }
                                 val scaleFactorY = when (activeHandle) {
-                                    HandleType.SCALE_BR, HandleType.SCALE_BL -> 1f + dy * 2f
-                                    HandleType.SCALE_TL, HandleType.SCALE_TR -> 1f - dy * 2f
+                                    HandleType.SCALE_BR, HandleType.SCALE_BL -> 1f + dy * dragGain
+                                    HandleType.SCALE_TL, HandleType.SCALE_TR -> 1f - dy * dragGain
                                     else -> 1f
                                 }
                                 onScaleChanged(
-                                    (startScaleX * scaleFactor).coerceIn(0.1f, 5f),
-                                    (startScaleY * scaleFactorY).coerceIn(0.1f, 5f)
+                                    (startScaleX * scaleFactor).coerceIn(scaleMin, scaleMax),
+                                    (startScaleY * scaleFactorY).coerceIn(scaleMin, scaleMax)
                                 )
                             }
                             HandleType.ROTATE -> {
@@ -298,8 +335,8 @@ fun TransformOverlay(
                                 onRotationChanged(startRotation + (currentAngle - startAngle))
                             }
                             HandleType.ANCHOR -> {
-                                val nx = (change.position.x / size.width).coerceIn(0f, 1f)
-                                val ny = (change.position.y / size.height).coerceIn(0f, 1f)
+                                val nx = (change.position.x / size.width).coerceIn(anchorMin, anchorMax)
+                                val ny = (change.position.y / size.height).coerceIn(anchorMin, anchorMax)
                                 onAnchorChanged(nx, ny)
                             }
                             HandleType.NONE,
@@ -309,15 +346,28 @@ fun TransformOverlay(
                     onDragEnd = { _ ->
                         isDragging = false
                         activeHandle = HandleType.NONE
-                        onTransformEnded()
+                        if (dragStarted) {
+                            dragStarted = false
+                            onTransformEnded()
+                        }
                     },
                     onDragCancel = {
                         isDragging = false
                         activeHandle = HandleType.NONE
-                        onTransformEnded()
+                        if (dragStarted) {
+                            dragStarted = false
+                            onTransformEnded()
+                        }
                     }
                 )
             }
+    } else {
+        Modifier
+    }
+    Canvas(
+        modifier = modifier
+            .fillMaxSize()
+            .then(gestureModifier)
             .semantics {
                 stateDescription = accessibilityState
                 customActions = accessibilityActions
@@ -382,8 +432,8 @@ fun TransformOverlay(
                 Offset(centerX - hw, centerY + hh),
             )
             corners.forEach { corner ->
-                drawCircle(Color.White, HANDLE_RADIUS + 1f, corner)
-                drawCircle(DoraeffectzAccents.Mauve, HANDLE_RADIUS, corner)
+                drawCircle(Color.White, handleRadiusPx + 1.5f, corner)
+                drawCircle(DoraeffectzAccents.Mauve, handleRadiusPx, corner)
             }
 
             // Edge midpoint handles
@@ -394,21 +444,22 @@ fun TransformOverlay(
                 Offset(centerX - hw, centerY),
             )
             midpoints.forEach { mid ->
-                drawCircle(Color.White, HANDLE_RADIUS * 0.6f + 1f, mid)
-                drawCircle(DoraeffectzAccents.Mauve.copy(alpha = 0.7f), HANDLE_RADIUS * 0.6f, mid)
+                drawCircle(Color.White, handleRadiusPx * 0.6f + 1.5f, mid)
+                drawCircle(DoraeffectzAccents.Mauve.copy(alpha = 0.7f), handleRadiusPx * 0.6f, mid)
             }
 
             // Rotation handle (line + circle above top center)
             val rotateStart = Offset(centerX, centerY - hh)
-            val rotateEnd = Offset(centerX, centerY - hh - ROTATE_HANDLE_DISTANCE)
+            val rotateEnd = Offset(centerX, centerY - hh - rotateHandleDistancePx)
             drawLine(DoraeffectzAccents.Mauve.copy(alpha = 0.6f), rotateStart, rotateEnd, 1.5f)
-            drawCircle(Color.White, HANDLE_RADIUS + 1f, rotateEnd)
-            drawCircle(DoraeffectzAccents.Mauve, HANDLE_RADIUS, rotateEnd)
+            drawCircle(Color.White, handleRadiusPx + 1.5f, rotateEnd)
+            drawCircle(DoraeffectzAccents.Mauve, handleRadiusPx, rotateEnd)
             // Rotation arrow icon
+            val arrowSize = handleRadiusPx * 0.5f
             val arrowPath = Path().apply {
-                moveTo(rotateEnd.x - 5f, rotateEnd.y - 2f)
-                lineTo(rotateEnd.x, rotateEnd.y - 6f)
-                lineTo(rotateEnd.x + 5f, rotateEnd.y - 2f)
+                moveTo(rotateEnd.x - arrowSize, rotateEnd.y - arrowSize * 0.4f)
+                lineTo(rotateEnd.x, rotateEnd.y - arrowSize * 1.2f)
+                lineTo(rotateEnd.x + arrowSize, rotateEnd.y - arrowSize * 0.4f)
             }
             drawPath(arrowPath, DoraeffectzAccents.Mauve, style = Stroke(1.5f))
 
@@ -466,8 +517,8 @@ internal fun transformOverlayGeometry(
     val width = actualWidth.takeIf { it > 0f } ?: previewWidthFallback.coerceAtLeast(1f)
     val height = actualHeight.takeIf { it > 0f } ?: previewHeightFallback.coerceAtLeast(1f)
     return TransformOverlayGeometry(
-        width = width * 0.6f * scaleX,
-        height = height * 0.6f * scaleY,
+        width = width * PreviewManipulationBounds.CLIP_WIDTH_FRACTION * scaleX,
+        height = height * PreviewManipulationBounds.CLIP_HEIGHT_FRACTION * scaleY,
         centerX = width / 2f + positionX * width / 2f,
         centerY = height / 2f + positionY * height / 2f
     )
@@ -522,7 +573,10 @@ private suspend fun PointerInputScope.detectTransformGesturesWithLifecycle(
                 accumulatedPan += panChange
                 val centroidSize = event.calculateCentroidSize(useCurrent = false)
                 val zoomMotion = abs(1f - accumulatedZoom) * centroidSize
-                val rotationMotion = abs(accumulatedRotation * PI.toFloat() * centroidSize / 180f)
+                val rotationMotion = abs(
+                    accumulatedRotation * PI.toFloat() * centroidSize /
+                        PreviewManipulationBounds.HALF_TURN_DEGREES
+                )
                 val panMotion = accumulatedPan.getDistance()
                 pastTouchSlop = zoomMotion > touchSlop ||
                     rotationMotion > touchSlop ||

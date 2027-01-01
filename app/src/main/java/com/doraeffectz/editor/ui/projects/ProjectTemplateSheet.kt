@@ -8,14 +8,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -360,11 +358,7 @@ private fun UserTemplateCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(74.dp)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(DoraeffectzAccents.Mauve.copy(alpha = 0.24f), Color.Transparent)
-                    )
-                ),
+                .background(LocalDoraeffectzColors.current.panelRaised),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -460,11 +454,7 @@ private fun ProjectTemplateCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(86.dp)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(template.accentColor.copy(alpha = 0.3f), Color.Transparent)
-                    )
-                ),
+                .background(template.accentColor.copy(alpha = 0.12f)),
             contentAlignment = Alignment.TopStart
         ) {
             Row(

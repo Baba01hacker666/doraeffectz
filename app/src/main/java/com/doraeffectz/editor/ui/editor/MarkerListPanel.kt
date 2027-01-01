@@ -20,12 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Search
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -58,6 +53,8 @@ fun MarkerListPanel(
     onUpdateLabel: (String, String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    onJumpToPrevious: (() -> Unit)? = null,
+    onJumpToNext: (() -> Unit)? = null,
     indexContent: (@Composable () -> Unit)? = null
 ) {
     val semanticColors = LocalDoraeffectzColors.current
@@ -163,6 +160,29 @@ fun MarkerListPanel(
                                     accent = filterColor?.let(::markerAccent) ?: DoraeffectzAccents.Green
                                 )
                             }
+                        }
+                    }
+                }
+
+                if (onJumpToPrevious != null || onJumpToNext != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        onJumpToPrevious?.let { jump ->
+                            PremiumPanelIconButton(
+                                icon = Icons.Default.SkipPrevious,
+                                contentDescription = stringResource(R.string.marker_jump_previous),
+                                onClick = jump
+                            )
+                        }
+                        onJumpToNext?.let { jump ->
+                            PremiumPanelIconButton(
+                                icon = Icons.Default.SkipNext,
+                                contentDescription = stringResource(R.string.marker_jump_next),
+                                onClick = jump
+                            )
                         }
                     }
                 }

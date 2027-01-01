@@ -14,13 +14,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Restore
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -438,6 +433,8 @@ fun BoxScope.EditorUtilityPanelHost(
             onDelete = viewModel::deleteTimelineMarker,
             onUpdateLabel = viewModel::updateMarkerLabel,
             onClose = viewModel::hideMarkerList,
+            onJumpToPrevious = viewModel::jumpToPrevMarker,
+            onJumpToNext = viewModel::jumpToNextMarker,
             indexContent = {
                 val indexRows = remember(state.tracks, state.timelineMarkers, state.media.relinkReports) {
                     buildSequenceIndex(

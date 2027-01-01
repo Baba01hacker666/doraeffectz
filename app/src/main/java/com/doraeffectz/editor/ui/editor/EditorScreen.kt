@@ -14,17 +14,10 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.automirrored.filled.Redo
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.*
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,14 +46,12 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.focusable
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import com.doraeffectz.editor.engine.ExportState
 import com.doraeffectz.editor.model.*
 import com.doraeffectz.editor.ui.DoraeffectzTestTags
 import com.doraeffectz.editor.ui.theme.DoraeffectzDialogIcon
-import com.doraeffectz.editor.ui.theme.DoraeffectzChromeIconButton
 import com.doraeffectz.editor.ui.theme.DoraeffectzPrimaryButton
 import com.doraeffectz.editor.ui.theme.DoraeffectzSecondaryButton
 import com.doraeffectz.editor.ui.theme.Radius
@@ -71,7 +62,6 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import com.doraeffectz.editor.R
@@ -925,13 +915,48 @@ fun EditorScreen(
                         val clip = selectedClip ?: return@PreviewPanel
                         viewModel.setClipTransform(
                             clipId = clip.id,
-                            positionX = clip.positionX + dx / 500f,
-                            positionY = clip.positionY + dy / 500f,
-                            scaleX = (clip.scaleX * scaleChange),
-                            scaleY = (clip.scaleY * scaleChange),
+                            positionX = clip.positionX + dx,
+                            positionY = clip.positionY + dy,
+                            scaleX = clip.scaleX * scaleChange,
+                            scaleY = clip.scaleY * scaleChange,
                             rotation = clip.rotation + rotationChange
                         )
                     },
+                    onPreviewClipTransform = { clipId, positionX, positionY, scaleX, scaleY, rotation ->
+                        viewModel.setClipTransform(
+                            clipId = clipId,
+                            positionX = positionX,
+                            positionY = positionY,
+                            scaleX = scaleX,
+                            scaleY = scaleY,
+                            rotation = rotation
+                        )
+                    },
+                    onPreviewAnchorChanged = viewModel::setClipAnchor,
+                    onSelectClip = { clipId -> viewModel.selectClip(clipId) },
+                    onImageOverlayTransform = { id, positionX, positionY, scale, rotation ->
+                        viewModel.updateImageOverlay(
+                            id = id,
+                            positionX = positionX,
+                            positionY = positionY,
+                            scale = scale,
+                            rotation = rotation
+                        )
+                    },
+                    onBeginImageOverlayAdjust = viewModel::beginImageOverlayAdjust,
+                    onEndImageOverlayAdjust = viewModel::endImageOverlayAdjust,
+                    onTextOverlayTransform = { id, positionX, positionY, scaleX, scaleY, rotation ->
+                        viewModel.updateTextOverlayTransform(
+                            id = id,
+                            positionX = positionX,
+                            positionY = positionY,
+                            scaleX = scaleX,
+                            scaleY = scaleY,
+                            rotation = rotation
+                        )
+                    },
+                    onBeginTextOverlayAdjust = viewModel::beginTextOverlayAdjust,
+                    onEndTextOverlayAdjust = viewModel::endTextOverlayAdjust,
                     showScopesButton = true,
                     onToggleScopes = viewModel::toggleScopes,
                     showCompositionGuides = showCompositionGuides,
@@ -997,15 +1022,7 @@ fun EditorScreen(
                 ) {
                     Row(
                         modifier = Modifier
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        DoraeffectzAccents.Peach.copy(alpha = 0.18f),
-                                        semanticColors.panelHighest.copy(alpha = 0.96f),
-                                        semanticColors.panel.copy(alpha = 0.98f)
-                                    )
-                                )
-                            )
+                            .background(semanticColors.panelHighest)
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {

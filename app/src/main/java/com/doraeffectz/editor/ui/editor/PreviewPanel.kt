@@ -2,51 +2,19 @@ package com.doraeffectz.editor.ui.editor
 
 import com.doraeffectz.editor.ui.theme.DoraeffectzAccents
 import com.doraeffectz.editor.ui.theme.LocalDoraeffectzColors
-import android.graphics.Bitmap
 import android.os.Build
 import android.view.SurfaceView
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateRotation
-import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrokenImage
-import androidx.compose.material.icons.filled.Compare
-import androidx.compose.material.icons.filled.GridOn
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Timeline
-import androidx.compose.material.icons.filled.VideoLibrary
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -54,22 +22,12 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
-import coil3.compose.SubcomposeAsyncImage
 import com.doraeffectz.editor.R
 import com.doraeffectz.editor.engine.Android15MediaPolicy
 import com.doraeffectz.editor.engine.VideoEngine
@@ -77,14 +35,9 @@ import com.doraeffectz.editor.model.AspectRatio
 import com.doraeffectz.editor.model.Caption
 import com.doraeffectz.editor.model.Clip
 import com.doraeffectz.editor.model.ImageOverlay
-import com.doraeffectz.editor.model.TextAlignment
 import com.doraeffectz.editor.model.TextOverlay
 import com.doraeffectz.editor.ui.theme.DoraeffectzChromeIconButton
 import com.doraeffectz.editor.ui.theme.Radius
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-
-private const val PREVIEW_ACCESSIBILITY_PAN_PX = 25f
 
 @Composable
 internal fun Modifier.previewTransformAccessibilityModifier(
@@ -125,16 +78,24 @@ internal fun Modifier.previewTransformAccessibilityModifier(
     val accessibilityActions = if (canTransformPreview) {
         listOf(
             CustomAccessibilityAction(stringResource(R.string.accessibility_move_left)) {
-                runAccessibilityTransform(dx = -PREVIEW_ACCESSIBILITY_PAN_PX)
+                runAccessibilityTransform(
+                    dx = -PreviewManipulationBounds.CLIP_ACCESSIBILITY_PAN_DELTA
+                )
             },
             CustomAccessibilityAction(stringResource(R.string.accessibility_move_right)) {
-                runAccessibilityTransform(dx = PREVIEW_ACCESSIBILITY_PAN_PX)
+                runAccessibilityTransform(
+                    dx = PreviewManipulationBounds.CLIP_ACCESSIBILITY_PAN_DELTA
+                )
             },
             CustomAccessibilityAction(stringResource(R.string.accessibility_move_up)) {
-                runAccessibilityTransform(dy = -PREVIEW_ACCESSIBILITY_PAN_PX)
+                runAccessibilityTransform(
+                    dy = -PreviewManipulationBounds.CLIP_ACCESSIBILITY_PAN_DELTA
+                )
             },
             CustomAccessibilityAction(stringResource(R.string.accessibility_move_down)) {
-                runAccessibilityTransform(dy = PREVIEW_ACCESSIBILITY_PAN_PX)
+                runAccessibilityTransform(
+                    dy = PreviewManipulationBounds.CLIP_ACCESSIBILITY_PAN_DELTA
+                )
             },
             CustomAccessibilityAction(stringResource(R.string.accessibility_zoom_in)) {
                 runAccessibilityTransform(scaleChange = 1.1f)
@@ -187,6 +148,35 @@ fun PreviewPanel(
     onPreviewTransformStarted: () -> Unit = {},
     onPreviewTransformEnded: () -> Unit = {},
     onPreviewTransformChanged: (dx: Float, dy: Float, scaleChange: Float, rotationChange: Float) -> Unit = { _, _, _, _ -> },
+    onPreviewClipTransform: (
+        clipId: String,
+        positionX: Float,
+        positionY: Float,
+        scaleX: Float,
+        scaleY: Float,
+        rotation: Float
+    ) -> Unit = { _, _, _, _, _, _ -> },
+    onPreviewAnchorChanged: (Float, Float) -> Unit = { _, _ -> },
+    onSelectClip: (String) -> Unit = {},
+    onImageOverlayTransform: (
+        id: String,
+        positionX: Float,
+        positionY: Float,
+        scale: Float,
+        rotation: Float
+    ) -> Unit = { _, _, _, _, _ -> },
+    onBeginImageOverlayAdjust: () -> Unit = {},
+    onEndImageOverlayAdjust: () -> Unit = {},
+    onTextOverlayTransform: (
+        id: String,
+        positionX: Float,
+        positionY: Float,
+        scaleX: Float,
+        scaleY: Float,
+        rotation: Float
+    ) -> Unit = { _, _, _, _, _, _ -> },
+    onBeginTextOverlayAdjust: () -> Unit = {},
+    onEndTextOverlayAdjust: () -> Unit = {},
     showScopesButton: Boolean = false,
     onToggleScopes: () -> Unit = {},
     showCompositionGuides: Boolean = false,
@@ -208,6 +198,26 @@ fun PreviewPanel(
     }
     val activeTextOverlays = remember(textOverlays, playheadMs) {
         activePreviewTextOverlays(textOverlays, playheadMs)
+    }
+    val imageOverlayHeights = remember { mutableStateMapOf<String, Float>() }
+    val textOverlaySizes = remember { mutableStateMapOf<String, Size>() }
+    var selectedPreviewOverlay by remember { mutableStateOf<PreviewOverlaySelection?>(null) }
+    val effectiveSelectedOverlay = when (val selected = selectedPreviewOverlay) {
+        is PreviewOverlaySelection.Image -> selected.takeIf { current ->
+            activeImageOverlays.any { it.id == current.id }
+        }
+        is PreviewOverlaySelection.Text -> selected.takeIf { current ->
+            activeTextOverlays.any { it.id == current.id }
+        }
+        null -> null
+    }
+    LaunchedEffect(selectedClipId) {
+        if (selectedClipId != null) selectedPreviewOverlay = null
+    }
+    LaunchedEffect(effectiveSelectedOverlay) {
+        if (selectedPreviewOverlay != null && effectiveSelectedOverlay == null) {
+            selectedPreviewOverlay = null
+        }
     }
     val previewAccessibilityModifier = Modifier.previewTransformAccessibilityModifier(
         canTransformPreview = canTransformPreview,
@@ -259,55 +269,67 @@ fun PreviewPanel(
                         maxWidth
                     }
                     val frameHeight = (frameWidth / previewRatio).coerceAtLeast(1.dp)
+                    val density = LocalDensity.current
+                    val frameWidthPx = sanitizeFrameDimension(with(density) { frameWidth.toPx() })
+                    val frameHeightPx = sanitizeFrameDimension(with(density) { frameHeight.toPx() })
+                    val clipTarget = currentTimelineClip?.let { clip ->
+                        PreviewManipulationTarget.ClipTarget(
+                            id = clip.id,
+                            clip = clip,
+                            box = clipPreviewBox(clip, frameWidthPx, frameHeightPx),
+                        )
+                    }
+                    val imageTargets = activeImageOverlays.map { overlay ->
+                        PreviewManipulationTarget.ImageTarget(
+                            id = overlay.id,
+                            overlay = overlay,
+                            box = imagePreviewBox(
+                                overlay = overlay,
+                                measuredHeightPx = imageOverlayHeights[overlay.id],
+                                frameWidthPx = frameWidthPx,
+                                frameHeightPx = frameHeightPx,
+                            ),
+                        )
+                    }
+                    val textTargets = activeTextOverlays.map { overlay ->
+                        PreviewManipulationTarget.TextTarget(
+                            id = overlay.id,
+                            overlay = overlay,
+                            box = textPreviewBox(
+                                overlay = overlay,
+                                measuredSize = textOverlaySizes[overlay.id],
+                                frameWidthPx = frameWidthPx,
+                                frameHeightPx = frameHeightPx,
+                            ),
+                        )
+                    }
+                    val previewInteractionSnapshot = PreviewManipulationSnapshot(
+                        frameWidthPx = frameWidthPx,
+                        frameHeightPx = frameHeightPx,
+                        clipTarget = clipTarget,
+                        clipSelected = canTransformPreview,
+                        selectedOverlay = effectiveSelectedOverlay,
+                        imageTargets = imageTargets,
+                        textTargets = textTargets,
+                        onSelectClip = onSelectClip,
+                        onSelectOverlay = { selectedPreviewOverlay = it },
+                        onClipTransformStarted = onPreviewTransformStarted,
+                        onClipTransformChanged = onPreviewClipTransform,
+                        onClipTransformEnded = onPreviewTransformEnded,
+                        onClipAnchorChanged = onPreviewAnchorChanged,
+                        onImageTransform = onImageOverlayTransform,
+                        onBeginImageAdjust = onBeginImageOverlayAdjust,
+                        onEndImageAdjust = onEndImageOverlayAdjust,
+                        onTextTransform = onTextOverlayTransform,
+                        onBeginTextAdjust = onBeginTextOverlayAdjust,
+                        onEndTextAdjust = onEndTextOverlayAdjust,
+                    )
 
                     Box(
                         modifier = Modifier
                             .size(frameWidth, frameHeight)
                             .clip(RoundedCornerShape(Radius.xs))
                             .background(semanticColors.onAccent)
-                            .then(
-                                // `awaitEachGesture` lets us bracket each gesture so we can
-                                // fire `onPreviewTransformEnded` when the user lifts their
-                                // fingers. `detectTransformGestures` has no end hook, so
-                                // previously the VM had no way to know the drag was over
-                                // and had to call saveProject on every tick instead.
-                                if (canTransformPreview) Modifier.pointerInput(selectedClipId) {
-                                    awaitEachGesture {
-                                        awaitFirstDown(requireUnconsumed = false)
-                                        // Track start with a gesture-LOCAL flag so the
-                                        // begin/end bracket always pairs. A shared,
-                                        // selection-keyed flag could be reset mid-gesture
-                                        // (selection change during the drag), making this
-                                        // `finally` skip onPreviewTransformEnded() — leaving
-                                        // an orphaned undo state and an unsaved edit.
-                                        var startedHere = false
-                                        try {
-                                            do {
-                                                val event = awaitPointerEvent()
-                                                val canceled = event.changes.any { it.isConsumed }
-                                                if (canceled) break
-                                                val zoomChange = event.calculateZoom()
-                                                val rotationChange = event.calculateRotation()
-                                                val panChange = event.calculatePan()
-                                                if (zoomChange != 1f || rotationChange != 0f ||
-                                                    panChange != Offset.Zero) {
-                                                    if (!startedHere) {
-                                                        startedHere = true
-                                                        onPreviewTransformStarted()
-                                                    }
-                                                    onPreviewTransformChanged(
-                                                        panChange.x, panChange.y,
-                                                        zoomChange, rotationChange
-                                                    )
-                                                    event.changes.forEach { it.consume() }
-                                                }
-                                            } while (event.changes.any { it.pressed })
-                                        } finally {
-                                            if (startedHere) onPreviewTransformEnded()
-                                        }
-                                    }
-                                } else Modifier
-                            )
                             .then(previewAccessibilityModifier),
                         contentAlignment = Alignment.Center
                     ) {
@@ -392,6 +414,12 @@ fun PreviewPanel(
                                     overlay = overlay,
                                     frameWidth = frameWidth,
                                     frameHeight = frameHeight,
+                                    onHeightMeasured = { heightPx ->
+                                        if (heightPx.isFinite() && heightPx > 0f &&
+                                            imageOverlayHeights[overlay.id] != heightPx) {
+                                            imageOverlayHeights[overlay.id] = heightPx
+                                        }
+                                    },
                                 )
                             }
                             activeTextOverlays.forEach { overlay ->
@@ -399,6 +427,13 @@ fun PreviewPanel(
                                     overlay = overlay,
                                     frameWidth = frameWidth,
                                     frameHeight = frameHeight,
+                                    onSizeMeasured = { measuredSize ->
+                                        if (measuredSize.width.isFinite() && measuredSize.height.isFinite() &&
+                                            measuredSize.width > 0f && measuredSize.height > 0f &&
+                                            textOverlaySizes[overlay.id] != measuredSize) {
+                                            textOverlaySizes[overlay.id] = measuredSize
+                                        }
+                                    },
                                 )
                             }
                             CaptionPreviewOverlay(
@@ -408,8 +443,66 @@ fun PreviewPanel(
                                 frameHeight = frameHeight,
                             )
 
+                            val clip = currentTimelineClip
+                            if (clip != null && canTransformPreview && effectiveSelectedOverlay == null) {
+                                TransformOverlay(
+                                    positionX = clip.positionX,
+                                    positionY = clip.positionY,
+                                    scaleX = clip.scaleX,
+                                    scaleY = clip.scaleY,
+                                    rotation = clip.rotation,
+                                    anchorX = clip.anchorX,
+                                    anchorY = clip.anchorY,
+                                    opacity = clip.opacity,
+                                    previewWidth = frameWidthPx,
+                                    previewHeight = frameHeightPx,
+                                    onPositionChanged = { x, y ->
+                                        onPreviewClipTransform(
+                                            clip.id,
+                                            x,
+                                            y,
+                                            clip.scaleX,
+                                            clip.scaleY,
+                                            clip.rotation,
+                                        )
+                                    },
+                                    onScaleChanged = { sx, sy ->
+                                        onPreviewClipTransform(
+                                            clip.id,
+                                            clip.positionX,
+                                            clip.positionY,
+                                            sx,
+                                            sy,
+                                            clip.rotation,
+                                        )
+                                    },
+                                    onRotationChanged = { rotation ->
+                                        onPreviewClipTransform(
+                                            clip.id,
+                                            clip.positionX,
+                                            clip.positionY,
+                                            clip.scaleX,
+                                            clip.scaleY,
+                                            rotation,
+                                        )
+                                    },
+                                    onAnchorChanged = onPreviewAnchorChanged,
+                                    onTransformStarted = onPreviewTransformStarted,
+                                    onTransformEnded = onPreviewTransformEnded,
+                                    modifier = Modifier.fillMaxSize(),
+                                    interactive = false,
+                                )
+                            }
+
                             if (showCompositionGuides && totalDurationMs > 0 && !showGapState) {
                                 CompositionGuidesOverlay()
+                            }
+
+                            if (clip != null || activeImageOverlays.isNotEmpty() || activeTextOverlays.isNotEmpty()) {
+                                PreviewManipulationLayer(
+                                    snapshot = previewInteractionSnapshot,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
                             }
 
                             if (isSplitPreviewEnabled && hasActiveEffects && currentTimelineClip != null && !showGapState) {
@@ -628,225 +721,6 @@ fun PreviewPanel(
     }
 }
 
-@Composable
-private fun BoxScope.PreviewImageOverlay(
-    overlay: ImageOverlay,
-    frameWidth: androidx.compose.ui.unit.Dp,
-    frameHeight: androidx.compose.ui.unit.Dp,
-) {
-    val semanticColors = LocalDoraeffectzColors.current
-    val safeScale = overlay.scale.takeIf { it.isFinite() }?.coerceIn(0.01f, 2f) ?: 0.3f
-    val width = frameWidth * safeScale
-    val density = LocalDensity.current
-    val frameWidthPx = with(density) { frameWidth.toPx() }
-    val frameHeightPx = with(density) { frameHeight.toPx() }
-    SubcomposeAsyncImage(
-        model = overlay.sourceUri,
-        contentDescription = stringResource(R.string.cd_preview_image_overlay),
-        contentScale = ContentScale.Fit,
-        modifier = Modifier
-            .align(Alignment.Center)
-            .width(width)
-            .heightIn(max = frameHeight)
-            .graphicsLayer {
-                translationX = overlay.positionX.takeIf { it.isFinite() }?.coerceIn(-5f, 5f)
-                    ?.let { it * frameWidthPx / 2f } ?: 0f
-                translationY = overlay.positionY.takeIf { it.isFinite() }?.coerceIn(-5f, 5f)
-                    ?.let { it * frameHeightPx / 2f } ?: 0f
-                rotationZ = overlay.rotation.takeIf { it.isFinite() } ?: 0f
-                alpha = overlay.opacity.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f
-            },
-        loading = {
-            Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(22.dp),
-                    color = DoraeffectzAccents.Mauve,
-                    strokeWidth = 2.dp,
-                )
-            }
-        },
-        error = {
-            Surface(
-                color = semanticColors.background.copy(alpha = 0.72f),
-                shape = RoundedCornerShape(10.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, semanticColors.cardStroke),
-            ) {
-                Icon(
-                    Icons.Default.BrokenImage,
-                    contentDescription = stringResource(R.string.cd_preview_image_overlay_missing),
-                    tint = DoraeffectzAccents.Rosewater,
-                    modifier = Modifier
-                        .padding(10.dp)
-                        .size(22.dp),
-                )
-            }
-        },
-    )
-}
-
-@Composable
-private fun PreviewGapState(
-    nextClipStartMs: Long?,
-    jumpToContentMs: Long?,
-    onJumpToContent: (Long) -> Unit
-) {
-    val semanticColors = LocalDoraeffectzColors.current
-    Card(
-        colors = CardDefaults.cardColors(containerColor = semanticColors.panel.copy(alpha = 0.9f)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, semanticColors.cardStroke.copy(alpha = 0.9f)),
-        shape = RoundedCornerShape(Radius.xl)
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Surface(
-                color = DoraeffectzAccents.Mauve.copy(alpha = 0.14f),
-                shape = CircleShape,
-                border = androidx.compose.foundation.BorderStroke(1.dp, DoraeffectzAccents.Mauve.copy(alpha = 0.22f))
-            ) {
-                Icon(
-                    Icons.Default.Timeline,
-                    contentDescription = stringResource(R.string.preview_gap_title),
-                    tint = DoraeffectzAccents.Rosewater,
-                    modifier = Modifier
-                        .padding(16.dp)
-                        .size(24.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.preview_gap_title),
-                color = semanticColors.text,
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = if (nextClipStartMs != null) {
-                    stringResource(R.string.preview_resume_at, formatTimecode(nextClipStartMs))
-                } else {
-                    stringResource(R.string.preview_gap_body)
-                },
-                color = semanticColors.subtext,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
-            )
-            if (jumpToContentMs != null) {
-                Spacer(modifier = Modifier.height(14.dp))
-                Button(
-                    onClick = { onJumpToContent(jumpToContentMs) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = DoraeffectzAccents.Rosewater,
-                        contentColor = semanticColors.background
-                    ),
-                    shape = RoundedCornerShape(Radius.xl)
-                ) {
-                    Icon(
-                        Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.preview_jump_to_content))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PreviewUnavailableState() {
-    val semanticColors = LocalDoraeffectzColors.current
-    Card(
-        colors = CardDefaults.cardColors(containerColor = semanticColors.panel.copy(alpha = 0.9f)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, semanticColors.cardStroke.copy(alpha = 0.9f)),
-        shape = RoundedCornerShape(Radius.xl)
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Surface(
-                color = DoraeffectzAccents.Mauve.copy(alpha = 0.14f),
-                shape = CircleShape,
-                border = androidx.compose.foundation.BorderStroke(1.dp, DoraeffectzAccents.Mauve.copy(alpha = 0.22f))
-            ) {
-                Icon(
-                    Icons.Default.BrokenImage,
-                    contentDescription = stringResource(R.string.preview_unavailable_title),
-                    tint = DoraeffectzAccents.Rosewater,
-                    modifier = Modifier
-                        .padding(16.dp)
-                        .size(24.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.preview_unavailable_title),
-                color = semanticColors.text,
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.preview_unavailable_body),
-                color = semanticColors.subtext,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun PreviewPlaybackErrorState(onOpenMediaManager: () -> Unit) {
-    val semanticColors = LocalDoraeffectzColors.current
-    Card(
-        modifier = Modifier.padding(16.dp),
-        colors = CardDefaults.cardColors(containerColor = semanticColors.panel.copy(alpha = 0.96f)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, DoraeffectzAccents.Red.copy(alpha = 0.7f)),
-        shape = RoundedCornerShape(Radius.xl),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                Icons.Default.BrokenImage,
-                contentDescription = null,
-                tint = DoraeffectzAccents.Red,
-                modifier = Modifier.size(26.dp),
-            )
-            Text(
-                text = stringResource(R.string.preview_playback_error_title),
-                color = semanticColors.text,
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.preview_playback_error_body),
-                color = semanticColors.subtext,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
-            Button(
-                onClick = onOpenMediaManager,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = DoraeffectzAccents.Sky,
-                    contentColor = semanticColors.background,
-                ),
-                shape = RoundedCornerShape(Radius.xl),
-            ) {
-                Text(stringResource(R.string.preview_open_media_manager))
-            }
-        }
-    }
-}
-
 fun formatTimecode(ms: Long): String {
     val totalSeconds = ms / 1000
     val hours = totalSeconds / 3600
@@ -862,63 +736,6 @@ internal fun activePreviewTextOverlays(overlays: List<TextOverlay>, playheadMs: 
     }
 }
 
-@Composable
-private fun BoxScope.PreviewTextOverlay(
-    overlay: TextOverlay,
-    frameWidth: androidx.compose.ui.unit.Dp,
-    frameHeight: androidx.compose.ui.unit.Dp,
-) {
-    val density = LocalDensity.current
-    val frameWidthPx = with(density) { frameWidth.toPx() }
-    val frameHeightPx = with(density) { frameHeight.toPx() }
-    val previewFontSize = (overlay.fontSize * frameHeight.value / 1_080f)
-        .coerceIn(10f, 72f)
-    val horizontal = (overlay.positionX.coerceIn(0f, 1f) - 0.5f) * frameWidthPx
-    val vertical = (overlay.positionY.coerceIn(0f, 1f) - 0.5f) * frameHeightPx
-    val fontFamily = when (overlay.fontFamily.lowercase()) {
-        "serif" -> FontFamily.Serif
-        "monospace" -> FontFamily.Monospace
-        "cursive" -> FontFamily.Cursive
-        else -> FontFamily.SansSerif
-    }
-    val textAlign = when (overlay.alignment) {
-        TextAlignment.LEFT -> TextAlign.Left
-        TextAlignment.RIGHT -> TextAlign.Right
-        TextAlignment.CENTER -> TextAlign.Center
-    }
-
-    Text(
-        text = overlay.text,
-        color = Color(overlay.color),
-        textAlign = textAlign,
-        fontFamily = fontFamily,
-        fontWeight = if (overlay.bold) FontWeight.Bold else FontWeight.Normal,
-        fontStyle = if (overlay.italic) FontStyle.Italic else FontStyle.Normal,
-        fontSize = previewFontSize.sp,
-        letterSpacing = (overlay.letterSpacing * previewFontSize / 48f).sp,
-        lineHeight = (previewFontSize * overlay.lineHeight.coerceIn(0.8f, 3f)).sp,
-        style = TextStyle(
-            shadow = Shadow(
-                color = Color(overlay.shadowColor),
-                offset = Offset(overlay.shadowOffsetX, overlay.shadowOffsetY),
-                blurRadius = overlay.shadowBlur.coerceAtLeast(0f),
-            ),
-            textDecoration = TextDecoration.None,
-        ),
-        modifier = Modifier
-            .align(Alignment.Center)
-            .graphicsLayer {
-                translationX = horizontal
-                translationY = vertical
-                rotationZ = overlay.rotation
-                scaleX = overlay.scaleX.coerceAtLeast(0.01f)
-                scaleY = overlay.scaleY.coerceAtLeast(0.01f)
-            }
-            .background(Color(overlay.backgroundColor), RoundedCornerShape(Radius.xs))
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-    )
-}
-
 fun formatTimestamp(ms: Long): String {
     val totalSeconds = ms / 1000
     val hours = totalSeconds / 3600
@@ -930,173 +747,5 @@ fun formatTimestamp(ms: Long): String {
         "%d:%02d:%02d.%02d".format(hours, minutes, seconds, millis)
     } else {
         "%02d:%02d.%02d".format(minutes, seconds, millis)
-    }
-}
-
-@Composable
-private fun CompositionGuidesOverlay() {
-    val guideColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.3f)
-    val safeZoneColor = DoraeffectzAccents.Yellow.copy(alpha = 0.25f)
-    androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-
-        // Rule of thirds
-        val thirdX1 = w / 3f
-        val thirdX2 = w * 2f / 3f
-        val thirdY1 = h / 3f
-        val thirdY2 = h * 2f / 3f
-        drawLine(guideColor, Offset(thirdX1, 0f), Offset(thirdX1, h), strokeWidth = 1f)
-        drawLine(guideColor, Offset(thirdX2, 0f), Offset(thirdX2, h), strokeWidth = 1f)
-        drawLine(guideColor, Offset(0f, thirdY1), Offset(w, thirdY1), strokeWidth = 1f)
-        drawLine(guideColor, Offset(0f, thirdY2), Offset(w, thirdY2), strokeWidth = 1f)
-
-        // Title safe zone (80% inner area)
-        val titleInset = 0.1f
-        drawRect(
-            safeZoneColor,
-            topLeft = Offset(w * titleInset, h * titleInset),
-            size = androidx.compose.ui.geometry.Size(w * (1 - 2 * titleInset), h * (1 - 2 * titleInset)),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f)
-        )
-
-        // Action safe zone (90% inner area)
-        val actionInset = 0.05f
-        drawRect(
-            guideColor.copy(alpha = 0.15f),
-            topLeft = Offset(w * actionInset, h * actionInset),
-            size = androidx.compose.ui.geometry.Size(w * (1 - 2 * actionInset), h * (1 - 2 * actionInset)),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f)
-        )
-
-        // Center crosshair
-        val cx = w / 2f
-        val cy = h / 2f
-        val crossSize = minOf(w, h) * 0.02f
-        drawLine(guideColor, Offset(cx - crossSize, cy), Offset(cx + crossSize, cy), strokeWidth = 1f)
-        drawLine(guideColor, Offset(cx, cy - crossSize), Offset(cx, cy + crossSize), strokeWidth = 1f)
-    }
-}
-
-@Composable
-private fun BoxScope.SplitPreviewOverlay(
-    engine: VideoEngine,
-    clip: Clip,
-    playheadMs: Long,
-    frameWidthDp: androidx.compose.ui.unit.Dp,
-    frameHeightDp: androidx.compose.ui.unit.Dp,
-) {
-    val semanticColors = LocalDoraeffectzColors.current
-    val density = LocalDensity.current
-    val frameWidthPx = with(density) { frameWidthDp.toPx() }
-    val frameHeightPx = with(density) { frameHeightDp.toPx() }
-
-    var wipePosition by remember { mutableFloatStateOf(0.5f) }
-    var originalBitmap by remember { mutableStateOf<Bitmap?>(null) }
-
-    val sourceUri = clip.sourceUri
-    val timelineOffsetMs = (playheadMs - clip.timelineStartMs)
-        .coerceIn(0L, clip.durationMs.coerceAtLeast(0L))
-    val sourceTimeUs = clip.timelineOffsetToSourceMs(timelineOffsetMs) * 1000L
-
-    LaunchedEffect(sourceUri, sourceTimeUs / 100_000) {
-        originalBitmap = withContext(Dispatchers.IO) {
-            engine.extractThumbnail(
-                sourceUri,
-                sourceTimeUs,
-                frameWidthPx.toInt().coerceAtLeast(64),
-                frameHeightPx.toInt().coerceAtLeast(36)
-            )
-        }
-    }
-
-    val bmp = originalBitmap
-    if (bmp != null && !bmp.isRecycled) {
-        val imageBitmap = remember(bmp) { bmp.asImageBitmap() }
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .clipToBounds()
-                .pointerInput(Unit) {
-                    detectDragGestures { change, _ ->
-                        change.consume()
-                        wipePosition = (change.position.x / size.width).coerceIn(0.05f, 0.95f)
-                    }
-                }
-        ) {
-            val wipeX = size.width * wipePosition
-            clipRect(right = wipeX) {
-                drawImage(
-                    imageBitmap,
-                    srcSize = IntSize(bmp.width, bmp.height),
-                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                )
-            }
-
-            drawLine(
-                color = semanticColors.text,
-                start = Offset(wipeX, 0f),
-                end = Offset(wipeX, size.height),
-                strokeWidth = 3f
-            )
-
-            val handleRadius = 10f
-            drawCircle(
-                color = semanticColors.text,
-                radius = handleRadius,
-                center = Offset(wipeX, size.height / 2f)
-            )
-            drawCircle(
-                color = semanticColors.onAccent,
-                radius = handleRadius - 3f,
-                center = Offset(wipeX, size.height / 2f)
-            )
-        }
-
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Surface(
-                color = semanticColors.background.copy(alpha = 0.72f),
-                shape = RoundedCornerShape(6.dp),
-            ) {
-                Text(
-                    stringResource(R.string.preview_compare_original),
-                    color = DoraeffectzAccents.Teal,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                )
-            }
-            Surface(
-                color = semanticColors.background.copy(alpha = 0.72f),
-                shape = RoundedCornerShape(6.dp),
-            ) {
-                Text(
-                    stringResource(R.string.preview_compare_edited),
-                    color = DoraeffectzAccents.Rosewater,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                )
-            }
-        }
-
-        Slider(
-            value = wipePosition,
-            onValueChange = { wipePosition = it.coerceIn(0.05f, 0.95f) },
-            valueRange = 0.05f..0.95f,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = 48.dp, vertical = 0.dp)
-                .height(24.dp),
-            colors = SliderDefaults.colors(
-                thumbColor = semanticColors.text,
-                activeTrackColor = DoraeffectzAccents.Teal.copy(alpha = 0.5f),
-                inactiveTrackColor = DoraeffectzAccents.Rosewater.copy(alpha = 0.5f)
-            )
-        )
     }
 }

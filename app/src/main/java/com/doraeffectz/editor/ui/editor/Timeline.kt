@@ -4,17 +4,11 @@ import com.doraeffectz.editor.ui.theme.DoraeffectzAccents
 import com.doraeffectz.editor.ui.theme.LocalDoraeffectzColors
 import android.graphics.Bitmap
 import androidx.compose.foundation.*
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.*
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -616,19 +610,10 @@ fun Timeline(
         )
     }
 
-    // Hoist the vertical gradient overlay applied on top of every clip body. The
-    // Timeline recomposes ~30 Hz during playback; without `remember` this brush
-    // was being allocated fresh per clip per frame (a 10-clip project = 300
-    // Brush + List allocations/sec). Brush contents are static, so one cached
-    // instance covers the entire session.
-    val clipOverlayBrush = remember {
-        Brush.verticalGradient(
-            listOf(
-                Color.Transparent,
-                semanticColors.onAccent.copy(alpha = 0.18f),
-                semanticColors.onAccent.copy(alpha = 0.42f)
-            )
-        )
+    // Flat translucent scrim applied on top of every clip body so clip labels
+    // stay readable over bright thumbnails without per-frame allocation.
+    val clipOverlayColor = remember(semanticColors.onAccent) {
+        semanticColors.onAccent.copy(alpha = 0.24f)
     }
     // Clip blocks are laid out this far past each side of the screen, wider than a trim
     // handle's touch zone, so a cut-off block's rounded edge never shows.
@@ -984,15 +969,7 @@ fun Timeline(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                listOf(
-                                                    trackColor.copy(alpha = 0.12f),
-                                                    semanticColors.onAccent,
-                                                    semanticColors.backgroundMid
-                                                )
-                                            )
-                                        )
+                                        .background(trackColor.copy(alpha = 0.06f))
                                 ) {
                                     Column(
                                         modifier = Modifier
@@ -1324,14 +1301,7 @@ fun Timeline(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(Radius.sm))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    semanticColors.backgroundMid.copy(alpha = 0.98f),
-                                    semanticColors.surfaceBase
-                                )
-                            )
-                        )
+                        .background(semanticColors.surfaceBase)
                         .border(1.dp, semanticColors.cardStroke.copy(alpha = 0.6f), RoundedCornerShape(Radius.sm))
                         .clipToBounds()
                         .onSizeChanged {
@@ -1371,14 +1341,7 @@ fun Timeline(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(rulerHeight)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            semanticColors.onAccent,
-                                            semanticColors.backgroundMid
-                                        )
-                                    )
-                                )
+                                .background(semanticColors.backgroundMid)
                                 .pointerInput(Unit) {
                                     detectTapGestures { offset ->
                                         if (currentIsRangeSelectionMode) return@detectTapGestures
@@ -1567,15 +1530,7 @@ fun Timeline(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(currentTrackHeight)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            trackColor.copy(alpha = 0.06f),
-                                            semanticColors.surfaceBase,
-                                            semanticColors.backgroundMid
-                                        )
-                                    )
-                                )
+                                .background(trackColor.copy(alpha = 0.03f))
                                 .border(
                                     width = 0.5.dp,
                                     color = semanticColors.surfaceLow.copy(alpha = 0.5f),
@@ -1962,37 +1917,20 @@ fun Timeline(
                                         }
                                     }
 
-                                    // Hoist the per-clip background brush. Timeline recomposes on every
-                                    // playhead tick (~30 Hz during playback); without this, each visible
-                                    // clip allocates a fresh List + Brush per frame. Keying on the three
-                                    // values that actually drive the gradient lets Compose reuse the same
-                                    // Brush instance until selection or track-color state changes.
+                                    // Resolve the clip fill once per relevant state change so
+                                    // playhead ticks (~30 Hz) stay allocation-free.
                                     val isClipMissing = clip.id in missingClipIds
                                     var isClipContentVisible by remember(clip.id) { mutableStateOf(true) }
                                     val currentClipWindow by rememberUpdatedState(clipWindow)
                                     val hiddenStartDp = with(density) { clipWindow.hiddenStartPx.toDp() }
                                     val hiddenEndDp = with(density) { clipWindow.hiddenEndPx.toDp() }
-                                    val clipBackgroundBrush = remember(isSelected, isMultiSelected, isClipMissing, clipColor) {
-                                        Brush.horizontalGradient(
-                                            when {
-                                                isClipMissing -> listOf(
-                                                    DoraeffectzAccents.Red.copy(alpha = 0.38f),
-                                                    semanticColors.onAccent.copy(alpha = 0.85f)
-                                                )
-                                                isSelected -> listOf(
-                                                    clipColor.copy(alpha = 0.64f),
-                                                    semanticColors.panelHighest.copy(alpha = 0.94f)
-                                                )
-                                                isMultiSelected -> listOf(
-                                                    DoraeffectzAccents.Peach.copy(alpha = 0.58f),
-                                                    semanticColors.panelHighest.copy(alpha = 0.9f)
-                                                )
-                                                else -> listOf(
-                                                    clipColor.copy(alpha = 0.44f),
-                                                    semanticColors.panel.copy(alpha = 0.92f)
-                                                )
-                                            }
-                                        )
+                                    val clipBackgroundColor = remember(isSelected, isMultiSelected, isClipMissing, clipColor) {
+                                        when {
+                                            isClipMissing -> DoraeffectzAccents.Red.copy(alpha = 0.42f)
+                                            isSelected -> clipColor.copy(alpha = 0.56f)
+                                            isMultiSelected -> DoraeffectzAccents.Peach.copy(alpha = 0.5f)
+                                            else -> clipColor.copy(alpha = 0.34f)
+                                        }
                                     }
                                     Box(
                                         modifier = Modifier
@@ -2001,7 +1939,7 @@ fun Timeline(
                                             .fillMaxHeight()
                                             .padding(vertical = 4.dp, horizontal = 1.dp)
                                             .clip(RoundedCornerShape(Radius.xs))
-                                            .background(clipBackgroundBrush)
+                                            .background(clipBackgroundColor)
                                             .alpha(if (track.isLocked) 0.7f else 1f)
                                             .then(
                                                 Modifier.border(
@@ -2276,7 +2214,7 @@ fun Timeline(
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .background(clipOverlayBrush)
+                                                .background(clipOverlayColor)
                                         )
 
                                         if (isClipMissing) {
@@ -2455,17 +2393,20 @@ fun Timeline(
                                         if (headTransition != null || nextClipTransition != null) {
                                             Canvas(modifier = Modifier.fillMaxSize()) {
                                                 inset(-clipWindow.hiddenStartPx, 0f, -clipWindow.hiddenEndPx, 0f) {
-                                                    val faded = DoraeffectzAccents.Yellow.copy(alpha = 0f)
-                                                    val tinted = DoraeffectzAccents.Yellow.copy(alpha = 0.5f)
+                                                    val tinted = DoraeffectzAccents.Yellow.copy(alpha = 0.42f)
                                                     if (headTransition != null) {
                                                         val w = (headTransition.durationMs * pixelsPerMs).coerceAtLeast(8f)
-                                                        drawRect(Brush.horizontalGradient(listOf(tinted, faded), 0f, w), size = Size(w, size.height))
+                                                        drawRect(
+                                                            color = tinted,
+                                                            topLeft = Offset.Zero,
+                                                            size = Size(w, size.height),
+                                                        )
                                                     }
                                                     if (nextClipTransition != null) {
                                                         val w = (nextClipTransition.durationMs * pixelsPerMs).coerceAtLeast(8f)
                                                         val left = size.width - w
                                                         drawRect(
-                                                            Brush.horizontalGradient(listOf(faded, tinted), left, size.width),
+                                                            color = tinted,
                                                             topLeft = Offset(left, 0f),
                                                             size = Size(w, size.height),
                                                         )

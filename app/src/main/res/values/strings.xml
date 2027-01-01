@@ -994,6 +994,11 @@
     <string name="color_grading_import_lut">Import LUT (.cube / .3dl)</string>
     <string name="panel_color_grading_subtitle">Shape primary tone, curves, qualifiers, and LUTs while preview stays in motion.</string>
     <string name="color_grading_summary_title">Grade summary</string>
+    <string name="color_match_title">Match color to reference</string>
+    <string name="color_match_subtitle">Copy the tonal balance from another clip on the timeline.</string>
+    <string name="color_match_candidate_name">Clip %1$d</string>
+    <string name="marker_jump_previous">Previous marker</string>
+    <string name="marker_jump_next">Next marker</string>
     <string name="color_grading_qualifier_on">Qualifier on</string>
     <string name="color_grading_qualifier_off">Qualifier off</string>
     <string name="color_grading_tone_wheels_title">Tone wheels</string>

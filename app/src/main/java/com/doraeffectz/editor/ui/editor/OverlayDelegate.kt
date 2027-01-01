@@ -41,6 +41,57 @@ class OverlayDelegate(
         saveProject()
     }
 
+    fun beginTextOverlayAdjust() {
+        saveUndoState("Edit text")
+    }
+
+    fun updateTextOverlayTransform(
+        id: String,
+        positionX: Float? = null,
+        positionY: Float? = null,
+        scaleX: Float? = null,
+        scaleY: Float? = null,
+        rotation: Float? = null,
+    ) {
+        stateFlow.update { state ->
+            state.copy(
+                textOverlays = state.textOverlays.map { overlay ->
+                    if (overlay.id != id) overlay else overlay.copy(
+                        positionX = positionX.safeOverlayFloat(overlay.positionX)
+                            .coerceIn(
+                                PreviewManipulationBounds.TEXT_POSITION_MIN,
+                                PreviewManipulationBounds.TEXT_POSITION_MAX,
+                            ),
+                        positionY = positionY.safeOverlayFloat(overlay.positionY)
+                            .coerceIn(
+                                PreviewManipulationBounds.TEXT_POSITION_MIN,
+                                PreviewManipulationBounds.TEXT_POSITION_MAX,
+                            ),
+                        scaleX = scaleX.safeOverlayFloat(overlay.scaleX)
+                            .coerceIn(
+                                PreviewManipulationBounds.TEXT_SCALE_MIN,
+                                PreviewManipulationBounds.TEXT_SCALE_MAX,
+                            ),
+                        scaleY = scaleY.safeOverlayFloat(overlay.scaleY)
+                            .coerceIn(
+                                PreviewManipulationBounds.TEXT_SCALE_MIN,
+                                PreviewManipulationBounds.TEXT_SCALE_MAX,
+                            ),
+                        rotation = rotation.safeOverlayFloat(overlay.rotation)
+                            .coerceIn(
+                                -PreviewManipulationBounds.ROTATION_LIMIT,
+                                PreviewManipulationBounds.ROTATION_LIMIT,
+                            )
+                    )
+                }
+            )
+        }
+    }
+
+    fun endTextOverlayAdjust() {
+        saveProject()
+    }
+
     fun removeTextOverlay(id: String) {
         saveUndoState("Remove text")
         stateFlow.update { state ->
@@ -83,10 +134,26 @@ class OverlayDelegate(
         stateFlow.update { s ->
             s.copy(imageOverlays = s.imageOverlays.map { o ->
                 if (o.id == id) o.copy(
-                    positionX = positionX.safeOverlayFloat(o.positionX).coerceIn(-5f, 5f),
-                    positionY = positionY.safeOverlayFloat(o.positionY).coerceIn(-5f, 5f),
-                    scale = scale.safeOverlayFloat(o.scale).coerceIn(0.01f, 100f),
-                    rotation = rotation.safeOverlayFloat(o.rotation),
+                    positionX = positionX.safeOverlayFloat(o.positionX)
+                        .coerceIn(
+                            -PreviewManipulationBounds.IMAGE_POSITION_RANGE,
+                            PreviewManipulationBounds.IMAGE_POSITION_RANGE,
+                        ),
+                    positionY = positionY.safeOverlayFloat(o.positionY)
+                        .coerceIn(
+                            -PreviewManipulationBounds.IMAGE_POSITION_RANGE,
+                            PreviewManipulationBounds.IMAGE_POSITION_RANGE,
+                        ),
+                    scale = scale.safeOverlayFloat(o.scale)
+                        .coerceIn(
+                            PreviewManipulationBounds.IMAGE_SCALE_MIN,
+                            PreviewManipulationBounds.IMAGE_SCALE_MAX,
+                        ),
+                    rotation = rotation.safeOverlayFloat(o.rotation)
+                        .coerceIn(
+                            -PreviewManipulationBounds.ROTATION_LIMIT,
+                            PreviewManipulationBounds.ROTATION_LIMIT,
+                        ),
                     opacity = opacity.safeOverlayFloat(o.opacity).coerceIn(0f, 1f)
                 ) else o
             })

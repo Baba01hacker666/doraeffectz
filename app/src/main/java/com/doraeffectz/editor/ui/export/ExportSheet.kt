@@ -4,34 +4,12 @@ import com.doraeffectz.editor.ui.theme.DoraeffectzAccents
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ClosedCaption
-import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.GifBox
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.LayersClear
-import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.ViewModule
-import androidx.compose.material.icons.filled.Warning
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -58,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -2417,23 +2394,14 @@ private fun ExportStateCard(
         shape = RoundedCornerShape(Radius.xxl)
     ) {
         Box(
-            modifier = Modifier.background(
-                Brush.verticalGradient(
-                    listOf(
-                        tint.copy(alpha = 0.12f),
-                        colors.panelHighest.copy(alpha = 0.82f),
-                        colors.panel
-                    )
-                )
-            )
+            modifier = Modifier.background(colors.panelHighest)
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Two-layer halo: outer translucent ring + inner filled disc with the icon.
-                // The ring gives the icon a sense of presence/depth without resorting to a
-                // hard shadow that would conflict with the surrounding gradient surface.
+                // The ring gives the icon a sense of presence/depth without a hard shadow.
                 Box(contentAlignment = Alignment.Center) {
                     Surface(
                         color = Color.Transparent,

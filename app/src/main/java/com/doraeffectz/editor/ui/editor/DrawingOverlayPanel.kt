@@ -10,8 +10,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -188,6 +187,7 @@ fun DrawingCanvas(
             .aspectRatio(16f / 9f)
             .then(
                 if (isDrawingMode) Modifier.pointerInput(drawingColor, drawingStrokeWidth) {
+                    val canvasSize = size
                     detectDragGestures(
                         onDragStart = { offset ->
                             currentPoints = if (offset.x.isFinite() && offset.y.isFinite()) {
@@ -216,7 +216,9 @@ fun DrawingCanvas(
                                     DrawingPath(
                                         points = currentPoints,
                                         color = drawingColor,
-                                        strokeWidth = effectiveStroke
+                                        strokeWidth = effectiveStroke,
+                                        canvasWidth = canvasSize.width.toFloat(),
+                                        canvasHeight = canvasSize.height.toFloat()
                                     )
                                 )
                             }

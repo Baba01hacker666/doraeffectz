@@ -8,14 +8,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
@@ -60,15 +57,7 @@ fun AiSuggestionBanner(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    DoraeffectzAccents.Mauve.copy(alpha = 0.12f),
-                                    semanticColors.panelHighest.copy(alpha = 0.8f),
-                                    semanticColors.panel
-                                )
-                            )
-                        )
+                        .background(semanticColors.panel)
                         .padding(horizontal = Spacing.md, vertical = Spacing.sm)
                 ) {
                     Surface(

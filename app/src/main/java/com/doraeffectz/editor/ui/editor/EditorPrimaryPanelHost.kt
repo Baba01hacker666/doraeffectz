@@ -198,6 +198,7 @@ fun BoxScope.EditorPrimaryPanelHost(
             },
             onClose = viewModel::hideTextEditor,
             importedFonts = viewModel.getImportedFonts(),
+            resolveTypeface = viewModel::resolveCustomFontTypeface,
             onImportFont = { fontImportLauncher.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/x-font-opentype", "application/octet-stream")) }
         )
     }

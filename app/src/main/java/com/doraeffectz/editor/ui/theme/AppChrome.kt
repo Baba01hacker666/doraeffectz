@@ -5,11 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -58,33 +53,7 @@ fun DoraeffectzScreenBackground(
 ) {
     val colors = LocalDoraeffectzColors.current
     Box(
-        modifier = modifier
-            .background(colors.background)
-            .drawBehind {
-                if (!colors.highContrast) {
-                    drawRect(
-                        Brush.verticalGradient(
-                            0f to colors.backgroundMid,
-                            0.55f to colors.background,
-                            1f to colors.background
-                        )
-                    )
-                    drawRect(
-                        Brush.radialGradient(
-                            colors = listOf(colors.accent.copy(alpha = 0.13f), Color.Transparent),
-                            center = Offset(size.width * 0.12f, 0f),
-                            radius = size.width * 1.05f
-                        )
-                    )
-                    drawRect(
-                        Brush.radialGradient(
-                            colors = listOf(DoraPalette.Mauve.copy(alpha = 0.09f), Color.Transparent),
-                            center = Offset(size.width * 0.95f, size.height * 0.92f),
-                            radius = size.width * 0.95f
-                        )
-                    )
-                }
-            },
+        modifier = modifier.background(colors.background),
         content = content
     )
 }
@@ -98,48 +67,17 @@ fun DoraeffectzHeroCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalDoraeffectzColors.current
-    val resolvedAccent = if (accent == Color.Unspecified) colors.accent else accent
-    if (colors.highContrast) {
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            color = colors.panel,
-            shape = shape,
-            border = BorderStroke(1.dp, colors.cardStrokeStrong)
-        ) {
-            Column(
-                modifier = Modifier.padding(contentPadding),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                content = content
-            )
-        }
-    } else {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(colors.panelRaised, colors.panel, colors.backgroundMid)
-                    )
-                )
-                .border(
-                    width = 1.dp,
-                    brush = Brush.linearGradient(
-                        listOf(
-                            resolvedAccent.copy(alpha = 0.65f),
-                            colors.cardStroke.copy(alpha = 0.9f),
-                            colors.accentSecondary.copy(alpha = 0.45f)
-                        )
-                    ),
-                    shape = shape
-                )
-                .padding(contentPadding)
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                content = content
-            )
-        }
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = colors.panelRaised,
+        shape = shape,
+        border = BorderStroke(1.dp, if (colors.highContrast) colors.cardStrokeStrong else colors.cardStroke)
+    ) {
+        Column(
+            modifier = Modifier.padding(contentPadding),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            content = content
+        )
     }
 }
 
@@ -154,24 +92,14 @@ fun DoraeffectzPrimaryButton(
     val colors = LocalDoraeffectzColors.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val gradientStart by animateColorAsState(
+    val buttonColor by animateColorAsState(
         targetValue = when {
             !enabled -> colors.disabledSurface
             pressed -> colors.accentSecondary
             else -> colors.accent
         },
         animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
-        label = "primaryButtonStart"
-    )
-    val gradientEnd by animateColorAsState(
-        targetValue = when {
-            !enabled -> colors.disabledSurface
-            colors.highContrast -> colors.accent
-            pressed -> colors.accent
-            else -> colors.accentSecondary
-        },
-        animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
-        label = "primaryButtonEnd"
+        label = "primaryButtonColor"
     )
     val buttonShape = RoundedCornerShape(Radius.md)
     val buttonScale by animateFloatAsState(
@@ -185,9 +113,9 @@ fun DoraeffectzPrimaryButton(
         interactionSource = interactionSource,
         shape = buttonShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Transparent,
+            containerColor = buttonColor,
             contentColor = colors.onAccent,
-            disabledContainerColor = Color.Transparent,
+            disabledContainerColor = colors.disabledSurface,
             disabledContentColor = colors.disabledText
         ),
         contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
@@ -196,10 +124,6 @@ fun DoraeffectzPrimaryButton(
                 scaleX = buttonScale
                 scaleY = buttonScale
             }
-            .background(
-                brush = Brush.horizontalGradient(listOf(gradientStart, gradientEnd)),
-                shape = buttonShape
-            )
             .semantics { contentDescription = text }
             .defaultMinSize(minHeight = TouchTarget.minimum)
     ) {
@@ -237,9 +161,9 @@ fun DoraeffectzSecondaryButton(
     val pressed by interactionSource.collectIsPressedAsState()
     val containerColor by animateColorAsState(
         targetValue = when {
-            !enabled -> DoraPalette.Surface1.copy(alpha = 0.28f)
-            pressed -> colors.panelHighest.copy(alpha = if (colors.highContrast) 0.96f else 0.66f)
-            else -> colors.panelHighest.copy(alpha = if (colors.highContrast) 0.88f else 0.42f)
+            !enabled -> colors.disabledSurface
+            pressed -> colors.panelHighest
+            else -> colors.panelRaised
         },
         animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
         label = "secondaryButtonContainer"
@@ -384,8 +308,8 @@ fun DoraeffectzFilterChip(
             containerColor = colors.panelHighest,
             labelColor = colors.subtext,
             selectedContainerColor = if (colors.highContrast) resolvedAccent else resolvedAccent.copy(alpha = 0.16f),
-            selectedLabelColor = if (colors.highContrast) DoraPalette.Crust else resolvedAccent,
-            selectedLeadingIconColor = if (colors.highContrast) DoraPalette.Crust else resolvedAccent
+            selectedLabelColor = if (colors.highContrast) colors.onAccent else resolvedAccent,
+            selectedLeadingIconColor = if (colors.highContrast) colors.onAccent else resolvedAccent
         ),
         border = FilterChipDefaults.filterChipBorder(
             enabled = enabled,

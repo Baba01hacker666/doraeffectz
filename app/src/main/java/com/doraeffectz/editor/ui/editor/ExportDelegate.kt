@@ -599,9 +599,11 @@ class ExportDelegate(
                 textOverlayCount = textOverlays.size,
                 imageOverlayCount = state.imageOverlays.size,
                 resumeRequested = resumeFromFile != null,
+                drawingPathCount = state.drawingPaths.size,
             )
         ) return false
-        val hasOverlays = textOverlays.isNotEmpty() || state.imageOverlays.isNotEmpty()
+        val hasOverlays = textOverlays.isNotEmpty() || state.imageOverlays.isNotEmpty() ||
+            state.drawingPaths.isNotEmpty()
         val eligibility = engine.analyze(tracks, hasOverlays, config.colorPolicy)
         if (!eligibility.eligible) return false
         val storageCheck = ExportStoragePolicy.check(
@@ -719,6 +721,7 @@ class ExportDelegate(
         imageOverlayCount = state.imageOverlays.size,
         trackedObjectCount = state.trackedObjects.count { it.isEnabled },
         globalTransitionCount = state.globalTransitions.size,
+        drawingPathCount = state.drawingPaths.size,
     )
 
     private fun isOwnedResumeFile(file: File): Boolean {
@@ -1927,6 +1930,7 @@ class ExportDelegate(
                         textOverlays = textOverlays,
                         imageOverlays = imageOverlays,
                         trackedObjects = trackedObjects,
+                        drawingPaths = currentState.drawingPaths,
                         onProgress = { progress ->
                             sampleProgress(progress)
                             updateExport { it.copy(progress = progress) }
@@ -1958,6 +1962,7 @@ class ExportDelegate(
                     imageOverlays = imageOverlays,
                     trackedObjects = trackedObjects,
                     globalTransitions = globalTransitions,
+                    drawingPaths = currentState.drawingPaths,
                     resumableOnInterruption = resumeDecision.eligible,
                     onProgress = { progress ->
                         sampleProgress(progress)

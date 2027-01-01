@@ -757,6 +757,12 @@ data class AutoSaveState(
                         put(JSONObject().apply {
                             put("color", dp.color)
                             putSafeFloat("strokeWidth", dp.strokeWidth, default = 4f)
+                            if (dp.canvasWidth.isFinite() && dp.canvasWidth > 0f) {
+                                put("canvasWidth", dp.canvasWidth.toDouble())
+                            }
+                            if (dp.canvasHeight.isFinite() && dp.canvasHeight > 0f) {
+                                put("canvasHeight", dp.canvasHeight.toDouble())
+                            }
                             put("points", JSONArray().apply {
                                 dp.points.forEach { (x, y) ->
                                     put(JSONObject().apply {
@@ -1140,10 +1146,18 @@ data class AutoSaveState(
                     }
                     if (points.size < 2) return@mapNotNull null
                     val rawStroke = dp.optDouble("strokeWidth", 4.0).toFloat()
+                    val rawCanvasWidth = dp.optDouble("canvasWidth", 0.0).toFloat()
+                    val rawCanvasHeight = dp.optDouble("canvasHeight", 0.0).toFloat()
                     com.doraeffectz.editor.model.DrawingPath(
                         points = points,
                         color = dp.optLong("color", 0xFFCBA6F7L),
-                        strokeWidth = (if (rawStroke.isFinite()) rawStroke else 4f).coerceIn(0.5f, 64f)
+                        strokeWidth = (if (rawStroke.isFinite()) rawStroke else 4f).coerceIn(0.5f, 64f),
+                        canvasWidth = if (rawCanvasWidth.isFinite() && rawCanvasWidth > 0f) {
+                            rawCanvasWidth.coerceIn(1f, 100_000f)
+                        } else 0f,
+                        canvasHeight = if (rawCanvasHeight.isFinite() && rawCanvasHeight > 0f) {
+                            rawCanvasHeight.coerceIn(1f, 100_000f)
+                        } else 0f,
                     )
                 } catch (e: Exception) { dropped("drawing path", i, e) }
             }

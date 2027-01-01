@@ -959,6 +959,11 @@
     <string name="color_grading_import_lut">导入 LUT（.cube / .3dl）</string>
     <string name="panel_color_grading_subtitle">在预览持续播放时调整基础色调、曲线、限定器和 LUT。</string>
     <string name="color_grading_summary_title">调色摘要</string>
+    <string name="color_match_title">将色彩匹配到参考</string>
+    <string name="color_match_subtitle">从时间线上的另一个片段复制色调平衡。</string>
+    <string name="color_match_candidate_name">片段 %1$d</string>
+    <string name="marker_jump_previous">上一个标记</string>
+    <string name="marker_jump_next">下一个标记</string>
     <string name="color_grading_qualifier_on">限定器已开启</string>
     <string name="color_grading_qualifier_off">限定器已关闭</string>
     <string name="color_grading_tone_wheels_title">色调色轮</string>

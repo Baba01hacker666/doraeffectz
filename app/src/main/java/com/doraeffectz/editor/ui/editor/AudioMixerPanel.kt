@@ -17,11 +17,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Tune
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -40,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
@@ -382,15 +377,7 @@ private fun ChannelStrip(
         )
     ) {
         Box(
-            modifier = Modifier.background(
-                Brush.verticalGradient(
-                    listOf(
-                        accent.copy(alpha = 0.12f),
-                        semanticColors.panelHighest,
-                        semanticColors.panelRaised
-                    )
-                )
-            )
+            modifier = Modifier.background(accent.copy(alpha = 0.06f))
         ) {
             Column(
                 modifier = Modifier
@@ -681,15 +668,7 @@ private fun MasterBusStrip() {
         border = BorderStroke(1.dp, DoraeffectzAccents.Mauve.copy(alpha = 0.32f))
     ) {
         Box(
-            modifier = Modifier.background(
-                Brush.verticalGradient(
-                    listOf(
-                        DoraeffectzAccents.Mauve.copy(alpha = 0.16f),
-                        semanticColors.panelHighest,
-                        semanticColors.panelRaised
-                    )
-                )
-            )
+            modifier = Modifier.background(DoraeffectzAccents.Mauve.copy(alpha = 0.08f))
         ) {
             Column(
                 modifier = Modifier

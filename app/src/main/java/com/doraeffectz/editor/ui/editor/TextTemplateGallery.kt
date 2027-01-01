@@ -11,14 +11,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.toArgb
@@ -610,11 +608,7 @@ private fun TemplateCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(118.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(accent.copy(alpha = 0.24f), semanticColors.backgroundMid, semanticColors.panel)
-                        )
-                    ),
+                    .background(semanticColors.panel),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -776,15 +770,7 @@ private fun AnimatedTemplateCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(118.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                template.accent.copy(alpha = 0.26f),
-                                semanticColors.backgroundMid,
-                                semanticColors.panel
-                            )
-                        )
-                    ),
+                    .background(semanticColors.panel),
                 contentAlignment = Alignment.Center
             ) {
                 Column(

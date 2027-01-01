@@ -38,6 +38,7 @@ object ExportResumePolicy {
         imageOverlayCount: Int = 0,
         trackedObjectCount: Int = 0,
         globalTransitionCount: Int = 0,
+        drawingPathCount: Int = 0,
     ): Decision {
         if (!outputExtension.equals("mp4", ignoreCase = true) || config.transparentBackground) {
             return Decision(false, Reason.NOT_MP4)
@@ -56,7 +57,7 @@ object ExportResumePolicy {
             return Decision(false, Reason.UNSUPPORTED_AUDIO_CODEC)
         }
         if (textOverlayCount > 0 || imageOverlayCount > 0 || trackedObjectCount > 0 ||
-            globalTransitionCount > 0
+            globalTransitionCount > 0 || drawingPathCount > 0
         ) {
             return Decision(false, Reason.OVERLAYS_OR_AUTOMATION)
         }

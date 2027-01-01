@@ -115,19 +115,36 @@ its certificate SHA-256 in `app/release-signing-identity.json`.
 ./gradlew :app:assembleRelease --dependency-verification=off
 ```
 
+## Smart headless QA
+
+Use `scripts/smart_headless_qa.py` while iterating to run only the checks that
+cover changed files, with a full-suite fallback for unmapped production code:
+
+```bash
+python3 scripts/smart_headless_qa.py --dry-run
+python3 scripts/smart_headless_qa.py
+python3 scripts/test_smart_headless_qa.py
+```
+
 ## CI
 
-`.github/workflows/ci.yml` runs on every push and pull request:
+Push/pull-request CI and APK builds are separate workflows:
 
-- checks out the repo, sets up Temurin JDK 21, Android SDK 37 and Python 3.12;
-- installs `scripts/requirements.txt` and runs the Python/unit validators;
-- runs `:app:testQaUnitTest` with `--dependency-verification=off`,
-  `--no-daemon`, `--max-workers=1` and bounded Gradle/Kotlin heaps;
-- builds `:app:assembleDebug` with the same flags;
-- uploads the debug APK and test reports as workflow artifacts.
+- `.github/workflows/ci.yml` runs on every push and pull request. It sets up
+  Temurin JDK 21, Android SDK 37 and Python 3.12, installs
+  `scripts/requirements.txt`, runs the Python contract validators and script
+  tests (including native supply-chain and dependency-freshness gates), then
+  runs `:app:generateNativeSbom`, `:app:verifyResolvedAdvisoryFloors` and
+  `:app:testQaUnitTest` with `--dependency-verification=off`, `--no-daemon`,
+  `--max-workers=1` and bounded Gradle/Kotlin heaps. It uploads test reports
+  only and does not build APKs.
+- `.github/workflows/apk-build.yml` runs on manual `workflow_dispatch` and
+  `v*` tags. It builds `:app:assembleDebug`, verifies 16 KB page alignment on
+  the universal debug APK, and uploads ARMv7 and ARM64 as distinct artifacts:
+  `doraeffectz-debug-armeabi-v7a` and `doraeffectz-debug-arm64-v8a`.
 
-The CI does not use an emulator and does not require release signing keys.
-No workflow aside from `.github/workflows/ci.yml` is checked in.
+CI does not use an emulator and does not require release signing keys.
+`scripts/validate_ci_policy.py` enforces this split.
 
 ## Repository validators
 
@@ -138,8 +155,14 @@ python3 scripts/generate_capability_registry.py --check
 python3 scripts/validate_package_identity.py
 python3 scripts/validate_public_claims.py
 python3 scripts/validate_android_audio_api_policy.py
+python3 scripts/validate_ci_policy.py
 python3 scripts/verify_otio_exports.py --self-test
 python3 scripts/test_verify_otio_exports.py
+python3 scripts/test_smart_headless_qa.py
+python3 scripts/verify_native_supply_chain.py --self-test
+python3 scripts/verify_native_supply_chain.py
+python3 scripts/check_dependency_freshness.py
+python3 scripts/write_ci_provenance.py --self-test
 ```
 
 `generate_capability_registry.py` regenerates
@@ -153,19 +176,21 @@ Doraeffectz preserves the ClearCut editing engine and adds the Doraeffectz
 studio identity:
 
 - **Timeline:** video, overlay, audio, text and adjustment tracks; trim, split,
-  slip, slide, roll, ripple delete, snapping, markers, grouping, 50-level undo
-  and autosave/version snapshots.
+  slip, slide, roll, ripple delete, snapping, markers with previous/next jump,
+  grouping, 50-level undo and autosave/version snapshots.
 - **Effects and color:** 38 GPU effects, 37 transitions, 18 blend modes, chroma
-  key, masks with feathering and motion tracking, lift/gamma/gain/offset wheels,
-  RGB curves, HSL qualifier, LUT import, color matching and scopes.
+  key, masks with feathering and motion tracking, freehand drawing overlay baked
+  into export, lift/gamma/gain/offset wheels, RGB curves, HSL qualifier, LUT
+  import, color matching with a reference-clip picker and scopes.
 - **Speed and animation:** 0.1x–100x speed with ramp curves and presets,
   pitch-preserved audio, keyframes with 12 easing curves.
 - **Audio:** mixer with pan/mute/solo/VU, 15 audio effects, voiceover, beat
   detection, auto-duck, EBU R128 loudness normalization and DeepFilterNet 3
   noise reduction with spectral-gate fallback.
-- **Text and captions:** animated text/title templates, caption styles,
-  on-device Auto Captions with Whisper tiny.en (multilingual path gated behind
-  explicit download) and SRT/VTT/ASS export.
+- **Text and captions:** animated text/title templates, custom imported
+  TTF/OTF fonts previewed live in the text editor, caption styles, on-device
+  Auto Captions with Whisper tiny.en (multilingual path gated behind explicit
+  download) and SRT/VTT/ASS export.
 - **Export:** H.264 plus hardware-gated HEVC/AV1/VP9, 480p–4K, GIF, frame grabs,
   audio-only/stem exports, output read-back verification and background
   foreground-service export.
@@ -175,9 +200,10 @@ studio identity:
 - **AI:** MediaPipe background removal and smart reframe, scene detection, auto
   color, motion tracking, stabilization and LaMa object removal; planned
   dependency-gated tools are labelled in the capability table.
-- **Studio refresh:** ink/indigo theme with coral-pink primary actions, amber
-  and aqua accents, gradient surfaces, Outfit typography, new launcher icons,
-  reworked home screen and localized en/es/zh-rCN copy.
+- **Studio refresh:** black and charcoal monochrome theme with white primary
+  actions, flat semantic fills, custom line icons, Outfit typography, direct
+  preview manipulation, new launcher icons, reworked home screen and localized
+  en/es/zh-rCN copy.
 - **Languages:** English, Spanish, Simplified Chinese.
 
 ## Competitor and reference feature review

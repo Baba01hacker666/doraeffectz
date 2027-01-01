@@ -52,6 +52,7 @@ object TrimEdgePlanner {
         imageOverlayCount: Int,
         resumeRequested: Boolean,
         pendingChapterMarkers: Int = 0,
+        drawingPathCount: Int = 0,
     ): Boolean {
         if (!config.allowStreamCopy || resumeRequested) return false
         // CFR requests need the rendered path so the chosen rate is in the output samples.
@@ -63,7 +64,7 @@ object TrimEdgePlanner {
         if (config.preserveSourceLocationMetadata || config.preserveSourceStreamMetadata) return false
         // A selected range rebases every track, overlay and caption, which only the renderer does.
         if (config.timelineRange != null) return false
-        if (textOverlayCount > 0 || imageOverlayCount > 0) return false
+        if (textOverlayCount > 0 || imageOverlayCount > 0 || drawingPathCount > 0) return false
         if (config.chapters.isNotEmpty()) return false
         if (config.includeChapterMarkers && pendingChapterMarkers > 0) return false
         if (config.subtitleFormat != null || config.transparentBackground) return false

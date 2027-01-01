@@ -8,27 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.ClosedCaption
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.GpsFixed
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PersonOff
-import androidx.compose.material.icons.filled.PhotoFilter
-import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.Straighten
-import androidx.compose.material.icons.filled.SlowMotionVideo
-import androidx.compose.material.icons.filled.Style
-import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material.icons.filled.Wallpaper
-import androidx.compose.material.icons.filled.ZoomIn
+import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -45,7 +25,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -1046,13 +1025,7 @@ private fun AiToolCard(
     ) {
         Box(
             modifier = Modifier.background(
-                Brush.verticalGradient(
-                    listOf(
-                        tool.color.copy(alpha = if (isEnabled) 0.16f else 0.08f),
-                        semanticColors.panelHighest,
-                        semanticColors.panelRaised
-                    )
-                )
+                tool.color.copy(alpha = if (isEnabled) 0.06f else 0.03f)
             )
         ) {
             Column(
