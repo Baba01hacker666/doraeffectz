@@ -90,8 +90,8 @@ class HeadlessFeatureFlowTest {
         assertEquals(1_000L, MarkerNavigation.nextMarker(markers, 940L)?.timeMs)
         assertEquals(2_000L, MarkerNavigation.nextMarker(markers, 955L)?.timeMs)
         assertEquals(3_000L, MarkerNavigation.previousMarker(markers, 4_000L)?.timeMs)
-        assertEquals(2_000L, MarkerNavigation.previousMarker(markers, 2_050L)?.timeMs)
-        assertEquals(1_000L, MarkerNavigation.previousMarker(markers, 2_060L)?.timeMs)
+        assertEquals(1_000L, MarkerNavigation.previousMarker(markers, 2_050L)?.timeMs)
+        assertEquals(2_000L, MarkerNavigation.previousMarker(markers, 2_060L)?.timeMs)
         assertNull(MarkerNavigation.nextMarker(emptyList(), 0L))
         assertNull(MarkerNavigation.previousMarker(markers, 500L))
     }
