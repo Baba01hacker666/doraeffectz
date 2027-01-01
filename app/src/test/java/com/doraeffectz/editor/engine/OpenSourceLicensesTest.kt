@@ -24,7 +24,7 @@ class OpenSourceLicensesTest {
 
     @Test
     fun registryContainsReleaseNoticeObligationDependencies() {
-        assertNotNull(OpenSourceLicenses.noticeForArtifact("third_party/ffmpeg-kit-next/ffmpeg-kit-next-8.1.0.aar"))
+        assertNotNull(OpenSourceLicenses.noticeForArtifact("third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.1.0.aar"))
         assertNotNull(OpenSourceLicenses.noticeForArtifact("io.github.kaleyravideo:android-deepfilternet"))
     }
 
@@ -46,7 +46,18 @@ class OpenSourceLicensesTest {
         val generatedArtifacts = RuntimeOpenSourceLicensesGenerated.notices.map { it.artifact }
 
         assertEquals(generatedArtifacts.size, generatedArtifacts.distinct().size)
-        assertTrue(RuntimeOpenSourceLicensesGenerated.notices.count { it.artifact.startsWith("native:") } >= 15)
+        val nativeArtifacts = RuntimeOpenSourceLicensesGenerated.notices
+            .map { it.artifact }
+            .filter { it.startsWith("native:") }
+        assertTrue(nativeArtifacts.size >= 3)
+        listOf(
+            "native:ffmpeg-kit-next",
+            "native:ffmpeg",
+            "native:cpu-features",
+        ).forEach { expected -> assertTrue("Missing $expected in $nativeArtifacts", expected in nativeArtifacts) }
+        assertFalse("native:libass" in nativeArtifacts)
+        assertFalse("native:openh264" in nativeArtifacts)
+        assertFalse("native:libjxl" in nativeArtifacts)
         assertTrue(RuntimeOpenSourceLicensesGenerated.notices.count { !it.artifact.startsWith("native:") } >= 200)
         RuntimeOpenSourceLicensesGenerated.notices.forEach { generated ->
             assertNotNull(OpenSourceLicenses.noticeForArtifact(generated.artifact))
@@ -66,15 +77,18 @@ class OpenSourceLicensesTest {
     fun ffmpegKitNoticePreservesSourceOfferAndLgplProfile() {
         val notice = OpenSourceLicenses.ffmpegKitNotice()
 
-        assertTrue(notice.version.contains("8.1.0"))
-        assertTrue(notice.version.contains("FFmpeg 8.1.2"))
+        assertTrue(notice.version.contains("9.1.0"))
+        assertTrue(notice.version.contains("FFmpeg 9.1"))
         assertTrue(notice.licenseName.contains("Lesser General Public License"))
         assertTrue(notice.licenseText.contains("LGPL"))
         assertTrue(notice.sourceOfferText.orEmpty().contains("source", ignoreCase = true))
         assertTrue(notice.sourceOfferText.orEmpty().contains("LGPL v3.0-or-later"))
         assertTrue(notice.sourceOfferText.orEmpty().contains("doraeffectz-security.patch"))
-        assertTrue(notice.sourceOfferText.orEmpty().contains("3e223118e6e8fb6208693ecf3952e77cd096f587"))
+        assertTrue(notice.sourceOfferText.orEmpty().contains("6eb6061ca3b4c7b1d20402709f58a65679b0925a"))
         assertTrue(notice.sourceOfferText.orEmpty().contains("nix-android.sh"))
+        assertFalse(notice.sourceOfferText.orEmpty().contains("--enable-libass"))
+        assertFalse(notice.sourceOfferText.orEmpty().contains("--enable-libjxl"))
+        assertFalse(notice.sourceOfferText.orEmpty().contains("--enable-openh264"))
         assertTrue(notice.complianceNote.orEmpty().contains("res/raw/source.txt"))
         assertTrue(notice.complianceNote.orEmpty().contains("ffmpeg_kit_next_source_offer.txt"))
     }
@@ -99,6 +113,6 @@ class OpenSourceLicensesTest {
     fun onlyFfmpegKitCurrentlyNeedsSourceOfferCopy() {
         val sourceOfferArtifacts = OpenSourceLicenses.dependenciesWithSourceOffers().map { it.artifact }
 
-        assertEquals(listOf("third_party/ffmpeg-kit-next/ffmpeg-kit-next-8.1.0.aar"), sourceOfferArtifacts)
+        assertEquals(listOf("third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.1.0.aar"), sourceOfferArtifacts)
     }
 }

@@ -24,8 +24,8 @@ import kotlin.coroutines.resume
  *
  * ## Dependency path
  *
- * Doraeffectz vendors a source-pinned LGPL-profile FFmpegKitNext 8.1.0 AAR
- * carrying FFmpeg 8.1.2. Local gates verify its checksum, source/build lock,
+ * Doraeffectz vendors a source-pinned LGPL-profile FFmpegKitNext 9.1.0 AAR
+ * carrying FFmpeg 9.1. Local gates verify its checksum, source/build lock,
  * disabled-format advisory coverage, deterministic SBOMs, and 16 KB page
  * alignment.
  *
@@ -79,7 +79,7 @@ import kotlin.coroutines.resume
  *
  * Not documented. No published native .so artifacts to verify. The project
  * does not mention Android 16 / API 35+ 16KB page alignment anywhere.
- * Doraeffectz's FFmpegKitNext 8.1.0 build targets NDK r27d and is verified by the
+ * Doraeffectz's FFmpegKitNext 9.1.0 build targets NDK r27d and is verified by the
  * local `scripts/check_16kb_alignment.py` gate.
  *
  * ### APK size comparison

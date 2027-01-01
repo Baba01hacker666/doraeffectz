@@ -180,7 +180,8 @@ class ModelRegistryDocumentationTest {
         val artifact = lock.getJSONObject("artifact")
         val source = lock.getJSONObject("source")
         val build = lock.getJSONObject("build")
-        val row = nativeDependencyRows().single { "ffmpeg-kit-next-8.1.0.aar" in it }
+        val artifactName = artifact.getString("path").substringAfterLast('/')
+        val row = nativeDependencyRows().single { artifactName in it }
         val formattedSize = NumberFormat.getIntegerInstance(Locale.US).format(artifact.getLong("size"))
 
         assertTrue(row.contains("FFmpeg ${source.getString("ffmpegVersion")}"))

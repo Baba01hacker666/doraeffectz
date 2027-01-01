@@ -382,7 +382,7 @@ Key external dependencies currently in `build.gradle.kts`:
 | Coil Compose | 3.5.0 | Image and video thumbnails |
 | Hilt / Dagger | 2.60.1 | Dependency injection |
 | Android DeepFilterNet | 0.0.8 | On-device voiceover noise reduction |
-| FFmpegKitNext / FFmpeg | 8.1.0 (FFmpeg 8.1.2) | LGPL FFmpeg paths not covered by Media3 Transformer |
+| FFmpegKitNext / FFmpeg | 9.1.0 (FFmpeg 9.1) | LGPL FFmpeg paths not covered by Media3 Transformer |
 | AndroidX Benchmark/ProfileInstaller | 1.5.0-beta01 / 1.4.1 | Baseline profile generation and installation |
 | Sherpa-ONNX | 1.13.2 target | Future native Moonshine v2 ASR path (target) |
 | SAM 2.1 ONNX | Targeted | Future tracked-mask path; MobileSAM fallback (target) |
@@ -390,7 +390,7 @@ Key external dependencies currently in `build.gradle.kts`:
 
 ### Third-party notices
 
-Open-source notices are in **Settings > Third-party notices > Open source licenses**. Doraeffectz's LGPL FFmpegKitNext 8.1.0 / FFmpeg 8.1.2 build is pinned by commit, build command, security patch, component revisions and AAR checksum in `third_party/ffmpeg-kit-next/native-lock.json`. Redistributed builds must keep the packaged license and the exact source-offer resources. Doraeffectz is derived from ClearCut (MIT); the upstream copyright and license notice is preserved in [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Open-source notices are in **Settings > Third-party notices > Open source licenses**. Doraeffectz's LGPL FFmpegKitNext 9.1.0 / FFmpeg 9.1 build is pinned by commit, build command, security patch, component revisions and AAR checksum in `third_party/ffmpeg-kit-next/native-lock.json`. Redistributed builds must keep the packaged license and the exact source-offer resources. Doraeffectz is derived from ClearCut (MIT); the upstream copyright and license notice is preserved in [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## License
 

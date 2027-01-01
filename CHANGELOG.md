@@ -416,7 +416,7 @@ v3.75.0 was also the first published build of this earlier work:
 - A side-by-side `streaming` preview variant alone carries the future Android 16/17 permission/rationale contract; merged-manifest, policy, privacy, and Play-listing validators lock the split.
 - Every export checks destination and scratch capacity before dispatch, then checks again immediately before stream copy, each Transformer run, mixed concat, and frame capture.
 - The planner merges same-volume demand, accounts for retained reverse/mixed/burn files and complete batches, blocks unbounded sizes, and reports localized required/available values with smaller alternatives.
-- Replaced the obsolete binary fork with a source-pinned LGPL-3.0-or-later FFmpegKitNext 8.1.0 / FFmpeg 8.1.2 build across five Android targets; AVI processing is restored on the fixed decoder and the advisory-covered native formats are explicitly refused.
+- Replaced the obsolete binary fork with a source-pinned LGPL-3.0-or-later FFmpegKitNext 9.1.0 / FFmpeg 9.1 build across five Android targets, excluding the optional libass, libjxl and OpenH264 libraries; AVI processing is restored on the fixed decoder and the advisory-covered native formats are explicitly refused.
 - Release preflight verifies the vendored AAR, exact source/build lock, security patch, and complete advisory inventory, then emits deterministic CycloneDX 1.6 and SPDX 2.3 native inventories.
 - Every downloadable model now declares a hard byte ceiling in addition to its minimum, estimate, and checksum.
 - Oversized declared lengths fail before body reads; chunked or lying responses abort before writing past the cap, delete partial files, preserve storage headroom, and keep progress bounded.

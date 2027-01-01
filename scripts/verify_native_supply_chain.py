@@ -55,6 +55,11 @@ REQUIRED_PATCH_FLAGS = {
     "--disable-demuxer=iamf",
     "--disable-decoder=zlib",
 }
+FORBIDDEN_OPTIONAL_LIBRARIES = {
+    "--enable-libass": "libass",
+    "--enable-libjxl": "libjxl",
+    "--enable-openh264": "OpenH264",
+}
 
 
 def sha256(path: Path) -> str:
@@ -124,9 +129,27 @@ def validate(lock: dict, root: Path = ROOT, today: dt.date | None = None) -> Non
     if missing_patch_flags:
         raise ValueError(f"native security patch is missing flags: {', '.join(missing_patch_flags)}")
 
+    build_command = str(lock.get("build", {}).get("command", ""))
+    enabled_forbidden = sorted(
+        flag for flag in FORBIDDEN_OPTIONAL_LIBRARIES if flag in build_command
+    )
+    if enabled_forbidden:
+        raise ValueError(
+            "native build command enables forbidden optional libraries: "
+            + ", ".join(enabled_forbidden)
+        )
+
     components = lock.get("components", [])
     if not components or any(not item.get("name") or not item.get("version") for item in components):
         raise ValueError("native component inventory is incomplete")
+    forbidden_component_names = {
+        item.get("name") for item in components
+    } & set(FORBIDDEN_OPTIONAL_LIBRARIES.values())
+    if forbidden_component_names:
+        raise ValueError(
+            "native component inventory still ships forbidden optional libraries: "
+            + ", ".join(sorted(forbidden_component_names))
+        )
     current = today or dt.date.today()
     validate_component_reviews(lock, current)
     source_review_until = dt.date.fromisoformat(source["reviewUntil"])
@@ -382,13 +405,24 @@ def self_test(lock: dict, today: dt.date | None = None) -> None:
     unreviewed_name.pop("advisoryReview", None)
     expect_rejected(unreviewed, today, "has no advisory review", "component with no advisory review")
     lapsed = copy.deepcopy(lock)
-    next(item for item in lapsed["components"] if item["name"] == "libpng")["advisoryReview"]["reviewUntil"] = (
+    next(item for item in lapsed["components"] if item["name"] == "cpu-features")["advisoryReview"]["reviewUntil"] = (
         today - dt.timedelta(days=1)
     ).isoformat()
     expect_rejected(lapsed, today, "advisory review expired", "lapsed component review")
     silent = copy.deepcopy(lock)
-    silent["advisories"] = [item for item in silent["advisories"] if item["component"] != "OpenH264"]
+    silent["advisories"] = [item for item in silent["advisories"] if item["component"] != "FFmpeg"]
     expect_rejected(silent, today, "cites advisories the lock does not record", "review citing missing advisories")
+    forbidden = copy.deepcopy(lock)
+    forbidden["build"]["command"] += " --enable-libass"
+    expect_rejected(forbidden, today, "enables forbidden optional libraries", "forbidden optional library flag")
+    forbidden_component = copy.deepcopy(lock)
+    next(item for item in forbidden_component["components"] if item["name"] == "cpu-features")["name"] = "libass"
+    expect_rejected(
+        forbidden_component,
+        today,
+        "ships forbidden optional libraries",
+        "forbidden optional library component",
+    )
     with tempfile.TemporaryDirectory() as directory:
         first = Path(directory) / "first.json"
         second = Path(directory) / "second.json"

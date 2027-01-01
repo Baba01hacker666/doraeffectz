@@ -6,7 +6,7 @@ param(
     [switch]$PackageOnly
 )
 
-$expectedKitCommit = "3e223118e6e8fb6208693ecf3952e77cd096f587"
+$expectedKitCommit = "6eb6061ca3b4c7b1d20402709f58a65679b0925a"
 $sourcePath = (Resolve-Path -LiteralPath $SourceDirectory -ErrorAction Stop).Path
 $kitScript = Join-Path $sourcePath "nix-android.sh"
 if (-not (Test-Path -LiteralPath $kitScript -PathType Leaf)) {
@@ -59,7 +59,7 @@ else
   echo "Doraeffectz FFmpeg security patch does not apply cleanly." >&2
   exit 2
 fi
-bash ./nix-android.sh -p android-r27d$skipFfmpeg --enable-libass --enable-libjxl --enable-android-media-codec --enable-android-zlib --enable-openh264 --jobs=8
+bash ./nix-android.sh -p android-r27d$skipFfmpeg --enable-lib-android-media-codec --enable-lib-android-zlib --jobs=8
 "@
 
 & wsl.exe bash -lc $command

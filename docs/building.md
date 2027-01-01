@@ -4,6 +4,7 @@
 
 - JDK 21 (Gradle wrapper included; Gradle 9.9.4, AGP 9.4.1, Kotlin 2.4.21)
 - Android SDK 37: platform `android-37.0`, build-tools `37.0.0`, platform-tools
+- Android NDK `27.3.13750724` only when rebuilding the vendored FFmpegKitNext AAR
 - Python 3.10+ for repository validators (optional `opentimelineio==0.18.1`
   from `scripts/requirements.txt` for the OTIO verification gate)
 - Enough disk and RAM for Gradle/Kotlin: about 6 GB free disk and 4 GB RAM
@@ -19,6 +20,23 @@ metadata has been regenerated for the Doraeffectz dependency pins, pass
 `--dependency-verification=off` to Gradle commands locally and in CI. Do not
 delete the metadata file; regenerate it with
 `./gradlew --write-verification-metadata sha256 <task>` when the pins stabilize.
+
+### Rebuilding the vendored FFmpegKitNext AAR
+
+Normal app builds consume `third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.1.0.aar`
+after checking its size and SHA-256 against `third_party/ffmpeg-kit-next/native-lock.json`;
+they do not compile FFmpeg. To rebuild the AAR, check out
+`arthenica/ffmpeg-kit-next` at `6eb6061ca3b4c7b1d20402709f58a65679b0925a` and
+run `scripts/build_ffmpeg_kit_next.ps1 -SourceDirectory <checkout>` from Windows
+with WSL and Nix available. The script applies
+`third_party/ffmpeg-kit-next/doraeffectz-security.patch` and runs
+`./nix-android.sh -p android-r27d --enable-lib-android-media-codec --enable-lib-android-zlib --jobs=8`;
+optional libass, libjxl and OpenH264 are deliberately not built. Copy the
+generated `ffmpeg-kit-next-9.1.0.aar` and `.pom` from
+`prebuilt/bundle-android-aar-24-maven/com/arthenica/ffmpeg-kit-next/9.1.0/`
+into `third_party/ffmpeg-kit-next/`, update their sizes/checksums and the
+review dates in `native-lock.json` and `app/build.gradle.kts`, regenerate the
+capability registry, then run the validators below.
 
 ## Common commands
 
@@ -62,6 +80,10 @@ python3 scripts/validate_public_claims.py
 python3 scripts/validate_android_audio_api_policy.py
 python3 scripts/verify_otio_exports.py --self-test
 python3 scripts/test_verify_otio_exports.py
+python3 scripts/verify_native_supply_chain.py --self-test
+python3 scripts/verify_native_supply_chain.py
+python3 scripts/check_dependency_freshness.py
+python3 scripts/write_ci_provenance.py --self-test
 ```
 
 After changing `scripts/capability_registry.json`, regenerate the checked-in
@@ -83,10 +105,14 @@ python3 scripts/verify_otio_exports.py --self-test
 `.github/workflows/ci.yml` runs on pushes and pull requests:
 
 1. Sets up JDK 21, Android SDK 37 and Python 3.
-2. Runs the Python contract validators and Python script tests.
-3. Runs `:app:testQaUnitTest` and builds `:app:assembleDebug` with dependency
+2. Runs the Python contract validators and Python script tests, including the
+   native FFmpegKitNext supply-chain/advisory gate, SBOM generation, dependency
+   freshness check and CI provenance self-test.
+3. Runs `:app:generateNativeSbom`, `:app:verifyResolvedAdvisoryFloors` and
+   `:app:testQaUnitTest`, then builds `:app:assembleDebug` with dependency
    verification disabled, bounded Gradle workers and heap.
-4. Uploads the debug APK and test reports as GitHub Actions artifacts.
+4. Verifies 16 KB native-library alignment on the universal debug APK.
+5. Uploads the debug APK and test reports as GitHub Actions artifacts.
 
 CI never deletes `gradle/verification-metadata.xml` and never needs a release
 signing key. Release signing is documented in `README.md`; a release workflow

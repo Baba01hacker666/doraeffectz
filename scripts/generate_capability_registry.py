@@ -69,7 +69,7 @@ def validate_data(data: dict[str, Any], root: Path = ROOT) -> None:
                 if not isinstance(notice.get(field), str) or not notice[field].strip():
                     raise RegistryError(f"{dependency['id']} notice is missing {field}")
         if dependency["id"] == "ffmpeg":
-            artifact = root / "third_party" / "ffmpeg-kit-next" / "ffmpeg-kit-next-8.1.0.aar"
+            artifact = root / "third_party" / "ffmpeg-kit-next" / "ffmpeg-kit-next-9.1.0.aar"
             if not artifact.is_file():
                 raise RegistryError(f"FFmpeg registry artifact is missing: {artifact}")
 

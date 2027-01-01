@@ -1,16 +1,17 @@
-Doraeffectz bundles an LGPL-3.0-or-later build of FFmpegKitNext 8.1.0 with FFmpeg 8.1.2.
+Doraeffectz bundles an LGPL-3.0-or-later build of FFmpegKitNext 9.1.0 with FFmpeg 9.1.
 
 Exact corresponding source:
-https://github.com/arthenica/ffmpeg-kit-next/tree/3e223118e6e8fb6208693ecf3952e77cd096f587
+https://github.com/arthenica/ffmpeg-kit-next/tree/6eb6061ca3b4c7b1d20402709f58a65679b0925a
 
 Reproduction command:
-./nix-android.sh -p android-r27d --enable-libass --enable-libjxl --enable-android-media-codec --enable-android-zlib --enable-openh264 --jobs=8
+./nix-android.sh -p android-r27d --enable-lib-android-media-codec --enable-lib-android-zlib --jobs=8
 
-Build inputs: Android NDK 27.3.13750724, Android API 24, OpenH264 2.3.1
-commit 0a48f4d2e9be2abb4fb01b4c3be83cf44ce91a6e, libass 0.17.4 commit
-bbb3c7f1570a4a021e52683f3fbdf74fe492ae84. The Doraeffectz security patch
-at third_party/ffmpeg-kit-next/doraeffectz-security.patch disables the
-advisory-covered native components; its checksum and every required CVE
+Build inputs: Android NDK 27.3.13750724, Android API 24, FFmpeg n9.1 commit
+74e4393595cf2b5857f0da925c4e0dd74ea306e5, cpu-features 0.11.0 commit
+81d13c49649f0714dd41fb56bb246398b6584085. The optional libass, libjxl and
+OpenH264 libraries (and their dependency chain) are not built. The Doraeffectz
+security patch at third_party/ffmpeg-kit-next/doraeffectz-security.patch disables
+the advisory-covered native components; its checksum and every required CVE
 record are in the native lock.
 
 The source lock and artifact checksum are distributed alongside Doraeffectz at
