@@ -1566,6 +1566,7 @@
 
     <!-- ToolPanel -->
     <string name="tool_effects">Effects</string>
+    <string name="tool_fx_color_grade">Color grade</string>
     <string name="tool_close">Close</string>
     <string name="tool_applied">Applied</string>
     <string name="tool_disable">Disable</string>

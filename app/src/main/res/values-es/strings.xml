@@ -1501,6 +1501,7 @@
     <string name="tool_search">Search tools</string>
     <string name="editor_paste_fx">Paste FX</string>
     <string name="tool_effects">Efectos</string>
+    <string name="tool_fx_color_grade">Corrección de color</string>
     <string name="tool_close">Cerrar</string>
     <string name="tool_applied">Aplicado</string>
     <string name="tool_disable">Desactivar</string>

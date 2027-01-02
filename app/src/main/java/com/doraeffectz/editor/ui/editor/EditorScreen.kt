@@ -123,6 +123,7 @@ fun EditorScreen(
     val exportNotificationPermissionFallback = stringResource(
         R.string.export_notification_permission_fallback
     )
+    val selectClipFirst = stringResource(R.string.ai_select_clip_first_toast)
     val selectClipEffects = stringResource(R.string.editor_select_clip_effects)
     val selectClipColorGrade = stringResource(R.string.editor_select_clip_color_grade)
     val selectClipKeyframes = stringResource(R.string.editor_select_clip_keyframes)
@@ -639,7 +640,7 @@ fun EditorScreen(
         }
         val editorOnAction: (String) -> Unit = { actionId ->
             when (actionId) {
-                "edit" -> viewModel.showMediaPicker()
+                "select_clip_first" -> viewModel.showToast(selectClipFirst)
                 "audio_add" -> audioPickerLauncher.launch(arrayOf("audio/*", "application/ogg"))
                 "audio_tool" -> viewModel.showAudioPanel()
                 "speed" -> viewModel.showSpeedCurveEditor()

@@ -193,6 +193,7 @@ internal fun BoxScope.PreviewTextOverlay(
     Box(
         modifier = Modifier
             .align(Alignment.Center)
+            .widthIn(max = frameWidth)
             .onGloballyPositioned { coordinates ->
                 onSizeMeasured(
                     Size(
@@ -229,7 +230,9 @@ internal fun BoxScope.PreviewTextOverlay(
                 color = Color.Transparent,
                 textAlign = textAlign,
                 style = baseStyle,
+                softWrap = true,
                 modifier = Modifier
+                    .widthIn(max = frameWidth)
                     .alpha(0f)
                     .clearAndSetSemantics { },
             )
@@ -246,6 +249,8 @@ internal fun BoxScope.PreviewTextOverlay(
                         join = StrokeJoin.Round,
                     ),
                 ),
+                softWrap = true,
+                modifier = Modifier.widthIn(max = frameWidth),
             )
         }
         Text(
@@ -253,6 +258,8 @@ internal fun BoxScope.PreviewTextOverlay(
             color = baseColor,
             textAlign = textAlign,
             style = baseStyle,
+            softWrap = true,
+            modifier = Modifier.widthIn(max = frameWidth),
         )
     }
 }

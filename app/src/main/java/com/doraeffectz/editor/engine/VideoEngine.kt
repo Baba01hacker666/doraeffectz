@@ -258,6 +258,10 @@ class VideoEngine @Inject constructor(
     private var player: CompositionPlayer? = null
     private var playerLease: CodecLease<Unit>? = null
     private var playerListener: Player.Listener? = null
+    // CompositionPlayer crashes inside seek/play before a composition is attached.
+    // A blank project exposes the preview player for surface mounting without a
+    // timeline, so transport and scrubbing calls must wait for prepareTimeline().
+    private var previewCompositionPrepared = false
 
     // Media3 1.11's MultipleInputVideoGraph never clears a DefaultVideoCompositor
     // input once it has signalled end of input, and CompositionPlayer builds that
@@ -297,7 +301,9 @@ class VideoEngine @Inject constructor(
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(receivingContext: Context?, intent: Intent?) {
             if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                player?.pause()
+                if (previewCompositionPrepared) {
+                    player?.pause()
+                }
             }
         }
     }
@@ -466,6 +472,7 @@ class VideoEngine @Inject constructor(
     @androidx.annotation.OptIn(UnstableApi::class)
     fun getPlayer(): Player {
         if (player == null) {
+            previewCompositionPrepared = false
             val lease = CodecInstanceBudget.acquirePlayerBlocking()
             try {
                 val loadControl = DefaultLoadControl.Builder()
@@ -495,6 +502,7 @@ class VideoEngine @Inject constructor(
             } catch (t: Throwable) {
                 player?.release()
                 player = null
+                previewCompositionPrepared = false
                 lease.close()
                 throw t
             }
@@ -517,7 +525,9 @@ class VideoEngine @Inject constructor(
     @androidx.annotation.OptIn(UnstableApi::class)
     fun setScrubbingMode(enabled: Boolean) {
         previewScrubbingEnabled = enabled
-        player?.setScrubbingModeEnabled(enabled)
+        if (previewCompositionPrepared) {
+            player?.setScrubbingModeEnabled(enabled)
+        }
     }
 
     /**
@@ -535,11 +545,11 @@ class VideoEngine @Inject constructor(
         playerListener?.let(spent::removeListener)
         spent.release()
         player = null
+        previewCompositionPrepared = false
         previewGraphWatch = null
         playerLease?.close()
         playerLease = null
-        val fresh = getPlayer() as CompositionPlayer
-        if (previewScrubbingEnabled) fresh.setScrubbingModeEnabled(true)
+        getPlayer()
         _previewPlayerGeneration.value += 1
         return true
     }
@@ -567,7 +577,7 @@ class VideoEngine @Inject constructor(
         val resumePlayback = previous.playWhenReady && previous.playbackState != Player.STATE_ENDED
         replaceSpentPreviewPlayer()
         val p = getPlayer() as CompositionPlayer
-        p.pause()
+        if (previewCompositionPrepared) p.pause()
         previewTrackedObjects = trackedObjects
         previewTracks = tracks
         previewMissingClipIds = missingClipIds
@@ -580,13 +590,17 @@ class VideoEngine @Inject constructor(
             config = config,
             trackedObjects = trackedObjects,
         )
+        previewCompositionPrepared = false
         p.setComposition(composition, startPositionMs.coerceIn(0L, previewCompositionPlan.durationMs))
+        previewCompositionPrepared = true
+        if (previewScrubbingEnabled) p.setScrubbingModeEnabled(true)
         setPreviewSpeed(1f)
         p.prepare()
         if (resumePlayback) p.play()
     }
 
     fun seekTo(positionMs: Long) {
+        if (!previewCompositionPrepared) return
         if (renewSpentPreviewPlayer(positionMs)) return
         player?.seekTo(positionMs.coerceIn(0L, previewCompositionPlan.durationMs))
     }
@@ -606,12 +620,19 @@ class VideoEngine @Inject constructor(
         return true
     }
 
-    fun getAbsolutePositionMs(): Long = player?.currentPosition
-        ?.coerceIn(0L, previewCompositionPlan.durationMs) ?: 0L
+    fun getAbsolutePositionMs(): Long = if (!previewCompositionPrepared) {
+        0L
+    } else {
+        player?.currentPosition?.coerceIn(0L, previewCompositionPlan.durationMs) ?: 0L
+    }
 
-    fun play() { player?.play() }
+    fun play() {
+        if (!previewCompositionPrepared) return
+        player?.play()
+    }
 
     fun playFromTimelinePosition(positionMs: Long, restartSession: Boolean = false) {
+        if (!previewCompositionPrepared) return
         if (renewSpentPreviewPlayer(positionMs)) {
             player?.play()
             return
@@ -636,10 +657,14 @@ class VideoEngine @Inject constructor(
         p.play()
     }
 
-    fun pause() { player?.pause() }
-    fun isPlaying(): Boolean = player?.isPlaying ?: false
-    fun isPlaybackRequested(): Boolean = player?.playWhenReady == true
-    fun isPlaybackEnded(): Boolean = player?.playbackState == Player.STATE_ENDED
+    fun pause() {
+        if (!previewCompositionPrepared) return
+        player?.pause()
+    }
+    fun isPlaying(): Boolean = previewCompositionPrepared && player?.isPlaying == true
+    fun isPlaybackRequested(): Boolean = previewCompositionPrepared && player?.playWhenReady == true
+    fun isPlaybackEnded(): Boolean =
+        previewCompositionPrepared && player?.playbackState == Player.STATE_ENDED
 
     fun getVideoDuration(uri: Uri): Long {
         val retrieverLease = CodecInstanceBudget.acquireRetrieverBlocking(resolveMimeType(uri))
@@ -3166,7 +3191,9 @@ class VideoEngine @Inject constructor(
     fun setPreviewSpeed(speed: Float) {
         try {
             val safeSpeed = if (speed.isFinite() && speed > 0f) speed.coerceIn(0.1f, 100f) else 1f
-            player?.playbackParameters = androidx.media3.common.PlaybackParameters(safeSpeed)
+            if (previewCompositionPrepared) {
+                player?.playbackParameters = androidx.media3.common.PlaybackParameters(safeSpeed)
+            }
         } catch (e: Exception) {
             AppLog.w(TAG, "Failed to set preview speed", e)
         }
@@ -3233,6 +3260,7 @@ class VideoEngine @Inject constructor(
         removePlayerListener()
         player?.release()
         player = null
+        previewCompositionPrepared = false
         previewGraphWatch = null
         playerLease?.close()
         playerLease = null

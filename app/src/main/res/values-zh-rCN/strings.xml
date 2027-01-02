@@ -1499,6 +1499,7 @@
     <string name="tool_search">搜索工具</string>
     <string name="editor_paste_fx">粘贴特效</string>
     <string name="tool_effects">特效</string>
+    <string name="tool_fx_color_grade">调色</string>
     <string name="tool_close">关闭</string>
     <string name="tool_applied">已应用</string>
     <string name="tool_disable">禁用</string>

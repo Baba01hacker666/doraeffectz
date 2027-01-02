@@ -83,12 +83,14 @@ private val textSubMenu = listOf(
     SubMenuItem("tts", Icons.Default.RecordVoiceOver, R.string.tool_text_to_speech)
 )
 
-// Clip mode — Edit tab sub-menu
+// Edit tab sub-menu (project and clip mode). The first four match the canonical
+// Edit sheet: split, trim, duplicate, speed.
 private val clipEditSubMenu = listOf(
     SubMenuItem("split", Icons.AutoMirrored.Filled.CallSplit, R.string.tool_split),
     SubMenuItem("trim", Icons.Default.ContentCut, R.string.tool_trim),
-    SubMenuItem("merge", Icons.Default.Compress, R.string.tool_merge_next),
     SubMenuItem("duplicate", Icons.Default.ContentCopy, R.string.tool_duplicate),
+    SubMenuItem("speed", Icons.Default.Speed, R.string.tool_speed),
+    SubMenuItem("merge", Icons.Default.Compress, R.string.tool_merge_next),
     SubMenuItem("freeze", Icons.Default.AcUnit, R.string.tool_freeze_frame),
     SubMenuItem("copy_fx", Icons.Default.FileCopy, R.string.tool_copy_effects),
     SubMenuItem("paste_fx", Icons.Default.ContentPaste, R.string.tool_paste_effects),
@@ -103,6 +105,45 @@ private val clipEditSubMenu = listOf(
     SubMenuItem("label", Icons.Default.Label, R.string.tool_color_label),
     @Suppress("DEPRECATION")
     SubMenuItem("transcript_edit", Icons.Default.Subject, R.string.v369_text_edit_title)
+)
+
+// FX tab sub-menu — grade, transitions, keyframes, and clip effects are one tap
+// from the persistent rail instead of hidden inside More.
+private val effectsSubMenu = listOf(
+    SubMenuItem("color_grade", Icons.Default.Palette, R.string.tool_fx_color_grade),
+    SubMenuItem("transition", Icons.Default.SwapHoriz, R.string.tool_transitions),
+    SubMenuItem("keyframes", Icons.Default.Timeline, R.string.tool_keyframes),
+    SubMenuItem("effects", Icons.Default.AutoFixHigh, R.string.tool_effects)
+)
+
+// Actions that need a selected clip. Tapping them from project mode shows the
+// select-clip toast instead of silently disappearing into a dead-end sheet.
+private val clipRequiredActionIds = setOf(
+    "split",
+    "trim",
+    "merge",
+    "duplicate",
+    "freeze",
+    "speed",
+    "speed_presets",
+    "copy_fx",
+    "paste_fx",
+    "group",
+    "ungroup",
+    "unlink_av",
+    "compound",
+    "color_grade",
+    "transition",
+    "keyframes",
+    "effects",
+    "transform",
+    "pip",
+    "chroma_key",
+    "masks",
+    "blend_mode",
+    "label",
+    "transcript_edit",
+    "audio_norm"
 )
 
 // Clip mode — Motion tab sub-menu (replaces simple Transform panel)
@@ -135,6 +176,10 @@ internal fun visibleClipTabs(editorMode: EditorMode): List<TabItem> =
     clipTabs.filter { it.id in setOf("edit", "audio", "text", "effects", "more") }
 
 internal fun projectTextActionIds(): Set<String> = projectTextSubMenu.mapTo(mutableSetOf()) { it.id }
+
+internal fun editActionIds(): List<String> = clipEditSubMenu.map { it.id }
+
+internal fun effectsActionIds(): Set<String> = effectsSubMenu.mapTo(mutableSetOf()) { it.id }
 
 internal fun clipMoreActionIds(): Set<String> = clipMoreSubMenu.mapTo(mutableSetOf()) { it.id }
 
@@ -225,9 +270,10 @@ fun BottomToolArea(
     // Resolve sub-menu for the currently active tab
     val subMenuItems: List<SubMenuItem>? = when {
         compactLocked -> null
+        activeTabId == "edit" -> clipEditSubMenu
+        activeTabId == "effects" -> effectsSubMenu
         !isClipMode && activeTabId == "text" -> projectTextSubMenu
         !isClipMode && activeTabId == "project_tools" -> projectToolsSubMenu
-        isClipMode && activeTabId == "edit" -> clipEditSubMenu
         isClipMode && activeTabId == "text" -> textSubMenu
         isClipMode && activeTabId == "more" -> clipMoreSubMenu
         else -> null
@@ -270,14 +316,15 @@ fun BottomToolArea(
                         SubMenuList(
                             items = items,
                             onItemSelected = { itemId ->
-                                onAction(itemId)
+                                if (!isClipMode && itemId in clipRequiredActionIds) {
+                                    onAction("select_clip_first")
+                                } else {
+                                    onAction(itemId)
+                                }
                                 activeTabId = null
                             },
                             disabledIds = buildSet {
                                 if (!hasCopiedEffects) add("paste_fx")
-                                if (!isClipMode) {
-                                    add("color_grade"); add("keyframes"); add("masks"); add("blend_mode")
-                                }
                             }
                         )
                         if (!isClipMode && activeTabId == "text" && textOverlays.isNotEmpty()) {
@@ -302,12 +349,7 @@ fun BottomToolArea(
                         onAction("back")
                     }
                     "edit" -> {
-                        if (isClipMode) {
-                            activeTabId = if (activeTabId == "edit") null else "edit"
-                        } else {
-                            activeTabId = null
-                            onAction("edit")
-                        }
+                        activeTabId = if (activeTabId == "edit") null else "edit"
                     }
                     "audio" -> {
                         activeTabId = null
@@ -329,8 +371,12 @@ fun BottomToolArea(
                         }
                     }
                     "effects" -> {
-                        activeTabId = null
-                        onAction(if (isClipMode) "effects" else "effects_disabled")
+                        if (compactLocked) {
+                            activeTabId = null
+                            onAction(if (isClipMode) "effects" else "select_clip_first")
+                        } else {
+                            activeTabId = if (activeTabId == "effects") null else "effects"
+                        }
                     }
                     "transition" -> {
                         activeTabId = null

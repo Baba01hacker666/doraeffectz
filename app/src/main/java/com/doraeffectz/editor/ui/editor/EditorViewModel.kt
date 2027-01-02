@@ -1933,6 +1933,7 @@ class EditorViewModel @Inject constructor(
     // Playback
     fun togglePlayPause() = togglePlayback()
     fun togglePlayback() {
+        if (_state.value.totalDurationMs <= 0L) return
         if (playbackCoordinator.isPlaybackRequested() && !playbackCoordinator.isPlaybackEnded()) {
             playbackCoordinator.pause()
             _state.update { it.copy(isPlaying = false, isPlaybackRequested = false) }

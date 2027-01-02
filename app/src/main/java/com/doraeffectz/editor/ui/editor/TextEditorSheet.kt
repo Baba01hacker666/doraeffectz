@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.doraeffectz.editor.R
@@ -191,18 +192,39 @@ fun TextEditorSheet(
                     .padding(20.dp),
                 contentAlignment = previewAlignment
             ) {
-                Text(
-                    text = text.ifBlank { defaultText },
-                    color = Color(selectedColor),
-                    fontSize = fontSize.sp,
-                    fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium,
-                    fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
-                    textAlign = previewTextAlign,
-                    fontFamily = previewFont,
-                    letterSpacing = letterSpacing.sp,
-                    lineHeight = (fontSize * lineHeight).sp,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val previewText = text.ifBlank { defaultText }
+                    val availableWidthDp = maxWidth.value.coerceAtLeast(1f)
+                    val availableHeightDp = maxHeight.value.coerceAtLeast(1f)
+                    val fittedFontSize = fitPreviewFontSize(
+                        text = previewText,
+                        requestedFontSize = fontSize,
+                        lineHeightMultiplier = lineHeight,
+                        availableWidthDp = availableWidthDp,
+                        availableHeightDp = availableHeightDp,
+                    )
+                    val fittedLineHeight = (fittedFontSize * lineHeight)
+                        .coerceAtLeast(1f)
+                        .coerceAtMost(availableHeightDp)
+                    val fittedMaxLines = (availableHeightDp / fittedLineHeight)
+                        .toInt()
+                        .coerceIn(1, 12)
+                    Text(
+                        text = previewText,
+                        color = Color(selectedColor),
+                        fontSize = fittedFontSize.sp,
+                        fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium,
+                        fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
+                        textAlign = previewTextAlign,
+                        fontFamily = previewFont,
+                        letterSpacing = (letterSpacing * fittedFontSize / 48f).sp,
+                        lineHeight = fittedLineHeight.sp,
+                        maxLines = fittedMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PremiumPanelPill(
@@ -471,4 +493,43 @@ private fun safeTextEditorFloat(value: Float, fallback: Float, min: Float, max: 
     val rangeEnd = maxOf(min, max)
     val safeFallback = if (fallback.isFinite()) fallback.coerceIn(rangeStart, rangeEnd) else rangeStart
     return if (value.isFinite()) value.coerceIn(rangeStart, rangeEnd) else safeFallback
+}
+
+/**
+ * Shrinks the live-preview type until the typed copy fits the preview box.
+ * The sheet preview is fixed-height; without this a 120pt font or 3x line
+ * height escaped the panel instead of showing what the video frame would hold.
+ */
+internal fun fitPreviewFontSize(
+    text: String,
+    requestedFontSize: Float,
+    lineHeightMultiplier: Float,
+    availableWidthDp: Float,
+    availableHeightDp: Float,
+): Float {
+    val safeWidth = if (availableWidthDp.isFinite() && availableWidthDp > 1f) availableWidthDp else 1f
+    val safeHeight = if (availableHeightDp.isFinite() && availableHeightDp > 1f) availableHeightDp else 1f
+    val safeLineHeight = if (lineHeightMultiplier.isFinite()) {
+        lineHeightMultiplier.coerceIn(0.8f, 3f)
+    } else {
+        1.2f
+    }
+    val requested = if (requestedFontSize.isFinite()) {
+        requestedFontSize.coerceIn(8f, 120f)
+    } else {
+        48f
+    }
+    var candidate = minOf(requested, safeHeight / safeLineHeight)
+    val paragraphs = text.split('\n')
+    repeat(8) {
+        val charsPerLine = kotlin.math.max(1, (safeWidth / (candidate * 0.62f)).toInt())
+        val lines = paragraphs.sumOf { paragraph ->
+            kotlin.math.max(1, kotlin.math.ceil(paragraph.length / charsPerLine.toFloat()).toInt())
+        }
+        val neededHeight = lines * candidate * safeLineHeight
+        if (neededHeight <= safeHeight) return candidate.coerceIn(8f, requested)
+        candidate *= (safeHeight / neededHeight) * 0.95f
+        if (candidate <= 8f) return 8f
+    }
+    return candidate.coerceIn(8f, requested)
 }
