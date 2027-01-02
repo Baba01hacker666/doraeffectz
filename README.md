@@ -12,14 +12,7 @@ Doraeffectz is an effects-first video editor for Android phones and tablets. It 
 
 The Doraeffectz 1.0 studio release centers on a quiet monochrome editor: black and charcoal surfaces, white primary actions, flat fills, custom line icons and a clean studio typeface. Clips, text and image/video overlays can be selected, moved, resized and rotated directly in the preview. See [docs/features.md](docs/features.md) for the full feature map, [docs/architecture.md](docs/architecture.md) for how the pieces fit together, and [docs/building.md](docs/building.md) for build and CI instructions.
 
-## Highlights
 
-- **Studio workspace.** Monochrome surfaces, semantic accent presets, direct preview manipulation and a dense timeline built for touch.
-- **Effects first.** 50 GPU video effects across six groups, 37 GPU transitions, 18 blend modes, masks, color grading, scopes and a visual FX browser with live clip previews, search, favorites and recent looks.
-- **Complete audio.** Multi-track mixer, 15 audio effects, voiceover, beat detection, auto-duck, loudness normalization, noise reduction and a procedural sound library rendered on device.
-- **On-device AI.** Auto Captions with a local Whisper model, background removal, smart reframe, scene detection, auto color, motion tracking, stabilization and object removal. Downloadable tools let you pick exactly what is installed.
-- **Modern export.** H.264 everywhere plus hardware-gated HEVC, AV1 and VP9, 480p to 4K, GIF, stills, audio-only and stems, background export and post-export read-back checks.
-- **Portable projects.** Autosave, version snapshots, templates, proxies, Archive Transfer and timeline interchange with guarded import preview.
 - **Open source.** All of Doraeffectz is MIT licensed.
 
 ## Install and builds
@@ -64,39 +57,6 @@ With Android SDK build tools installed, `apksigner verify --print-certs <apk>` p
 | Projects | Autosave, version snapshots, templates, a 30-day trash, proxies for heavy footage, and Archive Transfer for moving a project to another device |
 | Languages | English, Spanish and Simplified Chinese, through Android 13+ per-app language settings |
 
-### Doraeffectz studio experience
-
-- **Signature look** — quiet black and charcoal surfaces with white primary actions, flat semantic fills and no gradients or glow effects, plus a custom monochrome line-icon set instead of the Material icon font.
-- **Studio typography** — bundled regular, medium, semibold and bold faces wired through the Material 3 type scale.
-- **Redesigned launcher** — new adaptive, monochrome and legacy mipmap icons with matching window, splash and launcher background colors.
-- **Reworked home** — branded Effects Studio header, "Make every frame hit different" hero, refreshed recent-edits section and GPU effects / 4K export / AI tools chips, localized in English, Spanish and Simplified Chinese.
-- **FX browser** — live clip thumbnails, category counts, search, All/Favorites/Recent scopes, favorite toggles, recent-look history and an applied-effects strip for enable, adjust and remove.
-- **Editing agent** — a compact local command bar for speed, volume, fades, trim, markers, split, duplicate and delete, applied through the same undo-safe editor mutations as manual controls.
-- **Canvas and accents** — eleven canvas ratios with ratio parsing and encoder-safe even sizing, plus eight accent presets and a validated custom `#RRGGBB` color with automatic contrast correction.
-
-### AI tools
-
-Everything marked Yes runs on the phone. Some tools need a model download first, and you start that download yourself.
-
-<!-- capability-registry:ai-tools:begin -->
-| Tool | Engine | On-Device? |
-|------|--------|------------|
-| **Auto Captions** | ONNX Runtime Whisper: tiny.en for English; whisper-base int8 99-language path gated behind a separate download | Yes |
-| **Background Removal** | MediaPipe Selfie Segmentation (~1-7MB, ~30fps) | Yes |
-| **AI Green Screen** | Planned: RobustVideoMatting requires model integration | Planned |
-| **Object Removal** | LaMa-Dilated inpainting with rectangle, ellipse, and freehand mask rendering for stills and motion clips | Yes (explicit ~174 MB model download) |
-| **Video Upscaling** | Planned: Real-ESRGAN requires model integration | Planned |
-| **Frame Interpolation** | Planned: RIFE v4.6 requires the NCNN dependency | Planned |
-| **Style Transfer** | Planned: AnimeGANv2 and Fast NST require model integration | Planned |
-| **Stabilization** | Built-in offline motion analysis with bounded translation search and shared preview/export transforms | Yes |
-| **Smart Reframe** | MediaPipe BlazeFace detection, EMA-smoothed crop trajectory, 3 strategies (stationary/pan/track) | Yes |
-| **Tap-to-Segment** | Planned: SAM 2.1 Hiera Tiny with a MobileSAM fallback | Planned |
-| **Scene Detection** | Content-aware frame difference analysis with auto-split | Yes |
-| **Auto Color** | Histogram-based brightness/contrast/saturation/temperature | Yes |
-| **HDR Encoder Feature Gate** | MediaCodecInfo.CodecCapabilities FEATURE_HdrEditing / FEATURE_HlgEditing | Yes |
-| **Motion Tracking** | Template matching with position keyframe generation | Yes |
-| **Audio Denoise** | DeepFilterNet 3 with spectral-gate fallback | Yes |
-<!-- capability-registry:ai-tools:end -->
 
 ## Docs
 
@@ -112,16 +72,6 @@ Everything marked Yes runs on the phone. Some tools need a model download first,
 
 ## Current release
 
-### v1.0.0 Studio edition
-
-- Doraeffectz identity: app name, launcher icon, window and splash colors, package `com.doraeffectz.editor`, documentation and update metadata.
-- Redesigned monochrome studio theme: black and charcoal surfaces, white primary controls, flat fills, custom line icons, accent presets and direct preview manipulation for clips, text and image/video overlays.
-- Bundled studio typeface across the app.
-- Reworked projects/home dashboard with the Effects Studio header, refreshed copy and localized feature chips in English, Spanish and Simplified Chinese.
-- 50 GPU video effects across six groups, including 12 new film and stylize looks, plus the upgraded FX browser.
-- Procedural sound library with 12 synthesized music loops and 8 sound effects generated entirely on device.
-- Multi-ratio canvas sizing, local editing-agent commands, expanded export performance and capability handling, and updated internal libraries.
-- Split CI: pushes and pull requests run repository validators and the JVM verification suite only; debug APK builds run separately on demand or release tags, with ARMv7 and ARM64 uploaded as distinct per-ABI artifacts.
 
 See [CHANGELOG.md](CHANGELOG.md) for the complete release notes.
 
@@ -158,12 +108,6 @@ Normal debug and release APKs leave out the dormant Nearby and local-network per
 - **HEVC, AV1 and VP9 export:** offered only when the phone reports a hardware encoder for that codec
 
 ## Known limitations
-
-- Track opacity carries through multi-sequence export, and all 18 fallback blend modes render distinctly. True source-over-destination blend math still needs a custom compositor, because Media3's public settings only expose alpha and transform.
-- Reversed clips are pre-rendered through FFmpeg. A reversed clip longer than 5 minutes, or one on a device where FFmpeg can't run, exports playing forward, and the export sheet warns you before it starts.
-- The scopes read the source clip at the playhead, before your color grade is applied.
-- Model-backed green screen, upscaling, frame interpolation, style transfer and tap-to-segment remain dependency-gated. The AI table above is generated from the capability registry.
-- Android Lint runs every source detector on the AGP 9 and Kotlin 2.4 toolchain, but there's warning debt to clear before lint can block a release.
 
 ## Build from source
 
@@ -213,50 +157,7 @@ The regeneration script runs the non-minified profile collector and the benchmar
 
 The JVM visual lane drives the production dashboard, editor, export sheet and settings flow under Robolectric in dark and high-contrast dark modes. It keeps its reference images in `app/src/test/screenshots/` and runs the strict Compose accessibility validator on each captured screen. Use the record task only when an intentional UI change should update those references. The verify task is the normal CI gate.
 
-Run the canonical API 37 QA baseline with:
 
-```powershell
-python scripts\run_api37_qa.py
-```
-
-This provisions a headless managed Pixel 6, runs every expected instrumentation case, and writes named JSON and text reports under `app/build/reports/connected-qa/`. It exits successfully only when all 38 expected cases are present and every non-passing result matches an explicit emulator assumption or optional-model skip. The accepted status is `PASS-WITH-ASSUMPTIONS`, not a generic green connected-test claim. The clean-image baseline before the gesture cases was 20 passes, six goldfish codec and player assumptions, one optional-model skip and zero regressions. The eight cases added since (clip slide, trim edge, timeline pinch and swipe, keyframe and mask handle drags, and the QA import, edit, undo and relaunch flow) pass on an API 37 emulator.
-
-The QA-only tests live in `app/src/androidTestQa`, the source set Android Gradle builds for the `qa` test build type. They import a three-second 30 fps fixture through the share path, drive the editor with real touch input, and read each result back from the project's autosave and from the Version history panel.
-
-`python scripts\ensure_api37_avd.py --launch` is still there when a reusable 16 KB page-size AVD helps with manual diagnosis. It starts headless, so no window opens. Set `ANDROID_HOME` or `ANDROID_SDK_ROOT` when the SDK isn't in the standard location.
-
-### Manual QA: audio focus
-
-Before release, check audio focus on a physical device:
-
-- Start music in another app, open Doraeffectz, and play timeline preview. The other app should pause or duck while Doraeffectz plays.
-- Connect headphones, start preview playback, then unplug them. Preview should pause instead of carrying on through the speaker.
-- Start timeline preview, then start a voiceover recording. Preview should pause before recording starts, and focus should release when recording stops.
-- Start a TTS preview, then leave the panel or close the editor. Preview speech should stop and other audio should be able to resume.
-
-### Manual QA: Android 17 audio hardening
-
-On an Android 17 device or emulator, turn on loud audio-hardening failures before checking editor audio paths:
-
-```bash
-adb shell cmd audio set-hardening throw
-adb logcat | grep AudioHardening
-```
-
-With the editor activity visible, run TTS preview, start and stop a voiceover recording, then start an export. TTS preview and voiceover should still require visible editor interaction, and export should stay in the `mediaProcessing` foreground service without starting TextToSpeech, MediaRecorder, audio playback or audio-focus APIs from `ExportService`.
-
-Then start preview playback and press Home. Playback should pause within a second (`adb shell dumpsys audio` lists no active player for the app) and still be paused on return. A voiceover running when you leave stops and keeps what it recorded.
-
-### Dependency freshness
-
-Dependency pins live in `gradle/libs.versions.toml`. Refresh the committed source-backed snapshot without changing pins, then run the offline gate:
-
-```powershell
-python scripts\refresh_dependency_freshness.py
-.\gradlew.bat :app:testQaUnitTest --tests com.doraeffectz.editor.DependencyFreshnessTest --tests com.doraeffectz.editor.LintDetectorRatchetTest --no-daemon --dependency-verification=off
-```
-
-A candidate upgrade has to be staged in the catalog and pass `python scripts\probe_dependency_upgrade.py --dependency <key> --version <candidate>` before it counts as current. The probe runs `testQaUnitTest`, `lintQa` and `assembleQa` with Gradle dependency verification set to `strict`. Held entries name the source-backed reason and the command that can unblock them, and the Benchmark beta is recorded separately from its stable alternative.
 
 The committed snapshot has a 30-day review horizon. Check it without network access with `python scripts\check_dependency_freshness.py`. The report lists stale evidence apart from intentionally held or pre-release candidates, and it exits non-zero once the horizon is past.
 
@@ -295,104 +196,3 @@ Provider authorities are `${applicationId}.androidx-startup` and `${applicationI
 
 If a future ownership or distribution decision requires a different application ID, it must ship as a new install with an explicit export/import path. It must not pretend to be an upgrade. Current installs stay on `com.doraeffectz.editor`, and projects stay portable through Archive Transfer.
 
-## Tech Stack
-
-| Component | Technology |
-|-----------|-----------|
-| Language | Kotlin 2.4.21 |
-| UI | Jetpack Compose + Material 3 (Doraeffectz monochrome studio theme with bundled studio typeface and custom line icons) |
-| Video | Media3 1.11.1 (Transformer + ExoPlayer) |
-| Effects | OpenGL ES 3.0 (37 GLSL transitions plus the effect shaders) |
-| Audio DSP | Custom engine (EQ, compressor, chorus, delay, pitch shift) |
-| Speech-to-Text | ONNX Runtime 1.28.0 (Whisper) |
-| Noise Reduction | DeepFilterNet 3 (android-deepfilternet 0.0.8) + spectral-gate fallback |
-| Beat Detection | Spectral flux onset detection |
-| Loudness | EBU R128 / ITU-R BS.1770 measurement |
-| Segmentation | MediaPipe Tasks Vision 1.0.0 |
-| Video Matting | Planned (RobustVideoMatting, ONNX Runtime) |
-| Object Removal | LaMa-Dilated (ONNX Runtime). Selected rectangle, ellipse, or freehand masks are rendered into still/video outputs |
-| Upscaling | Planned (Real-ESRGAN) |
-| Frame Interpolation | Planned (NCNN + Vulkan) |
-| Style Transfer | Planned (AnimeGANv2 + Fast NST) |
-| Stabilization | Built-in offline motion analysis with bounded translation search and shared preview/export transforms |
-| TTS | Android System TTS (Piper via Sherpa-ONNX planned) |
-| ASR acceleration target | Sherpa-ONNX v1.13.2 AAR (planned, not in the app yet) |
-| Animated Titles | Lottie Compose 6.7.1 and Media3 Lottie overlay support |
-| Startup performance | AndroidX Baseline Profile / Macrobenchmark 1.5.0-beta01 |
-| Timeline Exchange | OpenTimelineIO / FCPXML / EDL export and guarded import preview |
-| DI | Hilt / Dagger |
-| Database | Room 3.0.1 (schema v10, migration chain 1→10) |
-| Settings | DataStore Preferences |
-| Architecture | MVVM, single-activity Compose navigation, StateFlow |
-
-## Architecture
-
-```
-com.doraeffectz.editor/
-├── ai/                     # AI features (captions, scene detect, stabilize, auto-edit)
-├── engine/                 # Core engines (76 injectable singletons across 238 files)
-│   ├── VideoEngine          # Media3 playback + export
-│   ├── AudioEngine          # Waveform extraction + PCM processing
-│   ├── AudioEffectsEngine   # DSP chain (EQ, compressor, chorus, etc.)
-│   ├── ShaderEffect         # GLSL fragment shader pipeline
-│   ├── KeyframeEngine       # Bezier/hold interpolation
-│   ├── ProjectAutoSave      # JSON serialization with format versioning
-│   ├── ExportService        # Foreground service for background export
-│   ├── BeatDetectionEngine  # Spectral flux onset + BPM estimation
-│   ├── LoudnessEngine       # EBU R128 measurement + normalization
-│   ├── NoiseReductionEngine # DeepFilterNet 3 + spectral-gate fallback
-│   ├── FrameInterpolationEngine  # RIFE v4.6 slow-motion (stub)
-│   ├── InpaintingEngine     # LaMa object removal (ONNX Runtime; frame/video output with audio retention)
-│   ├── UpscaleEngine        # Real-ESRGAN video upscaling (stub)
-│   ├── VideoMattingEngine   # RVM AI green screen (stub)
-│   ├── StabilizationEngine  # Offline bounded motion analysis and shared transforms
-│   ├── StyleTransferEngine  # AnimeGAN + Fast NST (stub)
-│   ├── SmartReframeEngine   # Subject-tracking auto-crop
-│   ├── TtsEngine            # Android System TTS voiceover synthesis
-│   ├── LottieTemplateEngine # Animated title rendering
-│   ├── FFmpegEngine         # FFmpegKitNext fallback processing engine
-│   ├── SubtitleExporter     # SRT/VTT/ASS subtitle export
-│   ├── GenerativeVideoPolicy # Cloud-only trust gates for large video generators
-│   ├── TimelineExchangeEngine  # OTIO/FCPXML interchange
-│   ├── ProxyWorkflowEngine  # 3-tier media management
-│   ├── EditCommand          # Command-pattern undo/redo
-│   ├── db/ProjectDatabase   # Room database with migrations
-│   ├── whisper/WhisperEngine     # Built-in Whisper (ONNX)
-│   └── segmentation/        # MediaPipe selfie segmentation
-├── model/                  # Data classes (Project, Clip, Track, Effect, etc.)
-├── ui/
-│   ├── editor/             # Main editor plus preview manipulation and renderer modules
-│   ├── export/             # ExportSheet, ExportHistorySection, BatchExportPanel
-│   ├── mediapicker/        # MediaPickerSheet
-│   ├── projects/           # ProjectListScreen, ProjectTemplateSheet
-│   ├── settings/           # SettingsScreen, SettingsViewModel
-│   ├── icons/              # Custom monochrome line-icon set
-│   └── theme/              # Doraeffectz monochrome studio theme
-├── MainActivity.kt         # Single activity, Compose navigation, permission handling
-└── DoraeffectzApp.kt           # Application class, notification channels
-```
-
-### Dependencies
-
-Key external dependencies currently in `build.gradle.kts`:
-
-<!-- capability-registry:dependencies:begin -->
-| Dependency | Version | Purpose |
-|-----------|---------|---------|
-| ONNX Runtime | 1.28.0 | Whisper ASR and LaMa inpainting |
-| MediaPipe | 1.0.0 | Selfie segmentation and smart reframe |
-| Lottie Compose | 6.7.1 | Animated title templates |
-| OkHttp | 5.5.1 | Model downloads and future opt-in provider calls |
-| Media3 | 1.11.1 | Transformer, ExoPlayer, effects, and muxing |
-| Coil Compose | 3.5.0 | Image and video thumbnails |
-| Hilt / Dagger | 2.60.1 | Dependency injection |
-| Android DeepFilterNet | 0.0.8 | On-device voiceover noise reduction |
-| FFmpegKitNext / FFmpeg | 9.1.0 (FFmpeg 9.1) | FFmpeg fallback paths not covered by Media3 Transformer |
-| AndroidX Benchmark/ProfileInstaller | 1.5.0-beta01 / 1.4.1 | Baseline profile generation and installation |
-| Sherpa-ONNX | 1.13.2 target | Future native Moonshine v2 ASR path (target) |
-| SAM 2.1 ONNX | Targeted | Future tracked-mask path; MobileSAM fallback (target) |
-<!-- capability-registry:dependencies:end -->
-
-## License
-
-Doraeffectz is released under the [MIT License](LICENSE). All code in this repository is MIT licensed.
