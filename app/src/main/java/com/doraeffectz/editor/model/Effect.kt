@@ -36,6 +36,7 @@ enum class EffectType(val displayName: String, val category: EffectCategory) {
     HIGHLIGHTS("Highlights", EffectCategory.COLOR),
     SHADOWS("Shadows", EffectCategory.COLOR),
     VIBRANCE("Vibrance", EffectCategory.COLOR),
+    DUOTONE("Duotone", EffectCategory.COLOR),
 
     // Filters
     GRAYSCALE("Grayscale", EffectCategory.FILTER),
@@ -52,6 +53,10 @@ enum class EffectType(val displayName: String, val category: EffectCategory) {
     NOIR("Noir", EffectCategory.FILTER),
     VHS_RETRO("VHS/Retro", EffectCategory.FILTER),
     LIGHT_LEAK("Light Leak", EffectCategory.FILTER),
+    HALFTONE("Halftone", EffectCategory.FILTER),
+    OLD_FILM("Old Film", EffectCategory.FILTER),
+    SCANLINE("Scanline", EffectCategory.FILTER),
+    POLAROID("Polaroid", EffectCategory.FILTER),
 
     // Blur
     GAUSSIAN_BLUR("Gaussian Blur", EffectCategory.BLUR),
@@ -60,6 +65,8 @@ enum class EffectType(val displayName: String, val category: EffectCategory) {
     TILT_SHIFT("Tilt Shift", EffectCategory.BLUR),
     MOSAIC("Mosaic", EffectCategory.BLUR),
     TRACKED_MOSAIC("Tracked Mosaic", EffectCategory.BLUR),
+    GLOW("Glow", EffectCategory.BLUR),
+    BOKEH("Bokeh", EffectCategory.BLUR),
 
     // Distortion
     FISHEYE("Fisheye", EffectCategory.DISTORTION),
@@ -68,6 +75,13 @@ enum class EffectType(val displayName: String, val category: EffectCategory) {
     PIXELATE("Pixelate", EffectCategory.DISTORTION),
     WAVE("Wave", EffectCategory.DISTORTION),
     CHROMATIC_ABERRATION("Chromatic Aberration", EffectCategory.DISTORTION),
+    KALEIDOSCOPE("Kaleidoscope", EffectCategory.DISTORTION),
+
+    // Stylize
+    NEON("Neon", EffectCategory.STYLIZE),
+    SKETCH("Sketch", EffectCategory.STYLIZE),
+    LETTERBOX("Letterbox", EffectCategory.STYLIZE),
+    FILM_STRIP("Film Strip", EffectCategory.STYLIZE),
 
     // Keying
     CHROMA_KEY("Chroma Key", EffectCategory.KEYING),
@@ -109,6 +123,18 @@ enum class EffectType(val displayName: String, val category: EffectCategory) {
             POSTERIZE -> mapOf("levels" to 6f)
             VHS_RETRO -> mapOf("intensity" to 0.5f)
             LIGHT_LEAK -> mapOf("intensity" to 0.5f)
+            DUOTONE -> mapOf("intensity" to 0.7f)
+            GLOW -> mapOf("intensity" to 0.6f, "threshold" to 0.5f)
+            BOKEH -> mapOf("intensity" to 0.6f, "size" to 6f)
+            KALEIDOSCOPE -> mapOf("segments" to 6f, "rotation" to 0f)
+            HALFTONE -> mapOf("size" to 6f, "intensity" to 0.7f)
+            NEON -> mapOf("intensity" to 0.7f, "thickness" to 1.5f)
+            SKETCH -> mapOf("intensity" to 0.8f, "detail" to 1f)
+            OLD_FILM -> mapOf("intensity" to 0.7f)
+            SCANLINE -> mapOf("intensity" to 0.5f, "lines" to 240f)
+            LETTERBOX -> mapOf("size" to 0.12f)
+            POLAROID -> mapOf("size" to 0.12f, "intensity" to 0.6f)
+            FILM_STRIP -> mapOf("size" to 0.14f, "intensity" to 0.7f)
             GRAYSCALE, SEPIA, INVERT, MIRROR, REVERSE -> emptyMap()
         }
 
@@ -156,10 +182,48 @@ enum class EffectType(val displayName: String, val category: EffectCategory) {
                 FILM_GRAIN -> mapOf("intensity" to ParamRange("Intensity", 0f, 0.5f))
                 GLITCH -> mapOf("intensity" to ParamRange("Intensity", 0f, 1f))
                 CHROMATIC_ABERRATION -> mapOf("intensity" to ParamRange("Intensity", 0f, 2f))
-                CYBERPUNK, NOIR, VINTAGE, COOL_TONE, WARM_TONE, VHS_RETRO, LIGHT_LEAK ->
+                CYBERPUNK, NOIR, VINTAGE, COOL_TONE, WARM_TONE, VHS_RETRO, LIGHT_LEAK,
+                DUOTONE, OLD_FILM ->
                     mapOf("intensity" to ParamRange("Intensity", 0f, 1f))
                 RADIAL_BLUR, MOTION_BLUR, FISHEYE ->
                     mapOf("intensity" to ParamRange("Intensity", 0f, 1f))
+                GLOW -> mapOf(
+                    "intensity" to ParamRange("Intensity", 0f, 1f),
+                    "threshold" to ParamRange("Threshold", 0f, 1f)
+                )
+                BOKEH -> mapOf(
+                    "intensity" to ParamRange("Intensity", 0f, 1f),
+                    "size" to ParamRange("Size", 2f, 12f)
+                )
+                KALEIDOSCOPE -> mapOf(
+                    "segments" to ParamRange("Segments", 2f, 12f),
+                    "rotation" to ParamRange("Rotation", 0f, 1f)
+                )
+                HALFTONE -> mapOf(
+                    "size" to ParamRange("Size", 2f, 20f),
+                    "intensity" to ParamRange("Intensity", 0f, 1f)
+                )
+                NEON -> mapOf(
+                    "intensity" to ParamRange("Intensity", 0f, 1f),
+                    "thickness" to ParamRange("Thickness", 0.5f, 3f)
+                )
+                SKETCH -> mapOf(
+                    "intensity" to ParamRange("Intensity", 0f, 1f),
+                    "detail" to ParamRange("Detail", 0.5f, 3f)
+                )
+                SCANLINE -> mapOf(
+                    "intensity" to ParamRange("Intensity", 0f, 1f),
+                    "lines" to ParamRange("Lines", 100f, 600f)
+                )
+                LETTERBOX -> mapOf("size" to ParamRange("Size", 0f, 0.35f))
+                POLAROID -> mapOf(
+                    "size" to ParamRange("Size", 0f, 0.3f),
+                    "intensity" to ParamRange("Intensity", 0f, 1f)
+                )
+                FILM_STRIP -> mapOf(
+                    "size" to ParamRange("Size", 0f, 0.3f),
+                    "intensity" to ParamRange("Intensity", 0f, 1f)
+                )
                 SPEED -> mapOf("value" to ParamRange("Speed", 0.1f, 100f))
                 else -> emptyMap()
             }
@@ -177,6 +241,7 @@ enum class EffectCategory(val displayName: String) {
     FILTER("Filters"),
     BLUR("Blur"),
     DISTORTION("Distortion"),
+    STYLIZE("Stylize"),
     KEYING("Keying"),
     SPEED("Speed")
 }

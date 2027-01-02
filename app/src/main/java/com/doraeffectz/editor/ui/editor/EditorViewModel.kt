@@ -950,6 +950,19 @@ class EditorViewModel @Inject constructor(
     /** Settings > Haptic feedback. Timeline gestures consult this before buzzing. */
     val hapticsEnabled: StateFlow<Boolean> = _hapticsEnabled
 
+    // Effect library previews, favorites and recents (declared before the init
+    // block so the startup load never races a later property initializer).
+    private val _effectPreviews =
+        MutableStateFlow<Map<EffectType, android.graphics.Bitmap>>(emptyMap())
+    val effectPreviews: StateFlow<Map<EffectType, android.graphics.Bitmap>> =
+        _effectPreviews.asStateFlow()
+    private var effectPreviewJob: Job? = null
+    private var effectPreviewClipId: String? = null
+    private val _favoriteEffects = MutableStateFlow<Set<EffectType>>(emptySet())
+    val favoriteEffects: StateFlow<Set<EffectType>> = _favoriteEffects.asStateFlow()
+    private val _recentEffects = MutableStateFlow<List<EffectType>>(emptyList())
+    val recentEffects: StateFlow<List<EffectType>> = _recentEffects.asStateFlow()
+
     // Stored outside EditorState to avoid recomposition on every resize
     @Volatile
     private var timelineWidthPx: Float = 0f
@@ -1173,6 +1186,15 @@ class EditorViewModel @Inject constructor(
                 },
             ),
         )
+
+        viewModelScope.launch {
+            _favoriteEffects.value = settingsRepo.getFavoriteEffects()
+                .mapNotNull { stored -> runCatching { EffectType.valueOf(stored) }.getOrNull() }
+                .toSet()
+            _recentEffects.value = settingsRepo.getRecentEffects()
+                .mapNotNull { stored -> runCatching { EffectType.valueOf(stored) }.getOrNull() }
+                .take(20)
+        }
 
         // Apply user settings (export defaults + auto-save)
         var appliedDefaults = false
@@ -3801,20 +3823,25 @@ class EditorViewModel @Inject constructor(
     fun stopTtsPreview() { ttsEngine.stopPreview() }
 
     // --- Effect Previews ---
-    private val _effectPreviews = MutableStateFlow<Map<com.doraeffectz.editor.model.EffectType, android.graphics.Bitmap>>(emptyMap())
-    val effectPreviews: StateFlow<Map<com.doraeffectz.editor.model.EffectType, android.graphics.Bitmap>> = _effectPreviews.asStateFlow()
-
     fun generateEffectPreviews() {
         val clip = getSelectedClip() ?: return
-        viewModelScope.launch(Dispatchers.Default) {
+        if (effectPreviewClipId == clip.id && _effectPreviews.value.isNotEmpty()) return
+        effectPreviewJob?.cancel()
+        effectPreviewClipId = clip.id
+        _effectPreviews.value = emptyMap()
+        effectPreviewJob = viewModelScope.launch(Dispatchers.Default) {
+            // VideoEngine caches this Bitmap; never recycle it here.
             val sourceFrame = videoEngine.extractThumbnail(clip.sourceUri, clip.trimStartMs * 1000L, 80, 45)
                 ?: return@launch
-            val previews = mutableMapOf<com.doraeffectz.editor.model.EffectType, android.graphics.Bitmap>()
+            val previews = mutableMapOf<EffectType, android.graphics.Bitmap>()
             for (effectType in EffectPreviewRenderer.PREVIEWABLE_EFFECTS) {
+                ensureActive()
                 val preview = EffectPreviewRenderer.renderPreview(sourceFrame, effectType)
                 if (preview != null) previews[effectType] = preview
             }
-            _effectPreviews.value = previews
+            if (getSelectedClip()?.id == clip.id) {
+                _effectPreviews.value = previews
+            }
         }
     }
 
@@ -6135,10 +6162,16 @@ class EditorViewModel @Inject constructor(
     // --- Favorite/Recent Effects ---
 
     fun toggleEffectFavorite(effectType: EffectType) {
+        _favoriteEffects.update { current ->
+            if (effectType in current) current - effectType else current + effectType
+        }
         viewModelScope.launch { settingsRepo.toggleFavoriteEffect(effectType.name) }
     }
 
     fun trackEffectUsage(effectType: EffectType) {
+        _recentEffects.update { current ->
+            (listOf(effectType) + current.filterNot { it == effectType }).take(20)
+        }
         viewModelScope.launch { settingsRepo.addRecentEffect(effectType.name) }
     }
 

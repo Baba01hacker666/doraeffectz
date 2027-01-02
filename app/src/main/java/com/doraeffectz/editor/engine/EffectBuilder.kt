@@ -324,6 +324,63 @@ internal object EffectBuilder {
                 val intensity = effect.params.safeParam("intensity", 0.5f, 0f, 1f)
                 EffectShaders.lightLeak(intensity)
             }
+            EffectType.GLOW -> {
+                val intensity = effect.params.safeParam("intensity", 0.6f, 0f, 1f)
+                val threshold = effect.params.safeParam("threshold", 0.5f, 0f, 1f)
+                EffectShaders.glow(intensity, threshold)
+            }
+            EffectType.BOKEH -> {
+                val intensity = effect.params.safeParam("intensity", 0.6f, 0f, 1f)
+                val size = effect.params.safeParam("size", 6f, 2f, 12f)
+                EffectShaders.bokeh(intensity, size)
+            }
+            EffectType.KALEIDOSCOPE -> {
+                val segments = effect.params.safeParam("segments", 6f, 2f, 12f)
+                val rotation = effect.params.safeParam("rotation", 0f, 0f, 1f)
+                EffectShaders.kaleidoscope(segments, rotation)
+            }
+            EffectType.HALFTONE -> {
+                val size = effect.params.safeParam("size", 6f, 2f, 20f)
+                val intensity = effect.params.safeParam("intensity", 0.7f, 0f, 1f)
+                EffectShaders.halftone(size, intensity)
+            }
+            EffectType.NEON -> {
+                val intensity = effect.params.safeParam("intensity", 0.7f, 0f, 1f)
+                val thickness = effect.params.safeParam("thickness", 1.5f, 0.5f, 3f)
+                EffectShaders.neon(intensity, thickness)
+            }
+            EffectType.SKETCH -> {
+                val intensity = effect.params.safeParam("intensity", 0.8f, 0f, 1f)
+                val detail = effect.params.safeParam("detail", 1f, 0.5f, 3f)
+                EffectShaders.sketch(intensity, detail)
+            }
+            EffectType.DUOTONE -> {
+                val intensity = effect.params.safeParam("intensity", 0.7f, 0f, 1f)
+                EffectShaders.duotone(intensity)
+            }
+            EffectType.OLD_FILM -> {
+                val intensity = effect.params.safeParam("intensity", 0.7f, 0f, 1f)
+                EffectShaders.oldFilm(intensity)
+            }
+            EffectType.SCANLINE -> {
+                val intensity = effect.params.safeParam("intensity", 0.5f, 0f, 1f)
+                val lines = effect.params.safeParam("lines", 240f, 100f, 600f)
+                EffectShaders.scanline(intensity, lines)
+            }
+            EffectType.LETTERBOX -> {
+                val size = effect.params.safeParam("size", 0.12f, 0f, 0.35f)
+                EffectShaders.letterbox(size.coerceIn(0f, 0.35f))
+            }
+            EffectType.POLAROID -> {
+                val size = effect.params.safeParam("size", 0.12f, 0f, 0.3f)
+                val intensity = effect.params.safeParam("intensity", 0.6f, 0f, 1f)
+                EffectShaders.polaroid(size, intensity)
+            }
+            EffectType.FILM_STRIP -> {
+                val size = effect.params.safeParam("size", 0.14f, 0f, 0.3f)
+                val intensity = effect.params.safeParam("intensity", 0.7f, 0f, 1f)
+                EffectShaders.filmStrip(size, intensity)
+            }
             EffectType.SPEED, EffectType.REVERSE -> null
         }
         return if (built is ShaderEffect && degradationLedger != null) {

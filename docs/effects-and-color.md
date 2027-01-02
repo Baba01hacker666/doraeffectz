@@ -1,19 +1,20 @@
 # Effects and color
 
-Checked against Doraeffectz v1.0.0 on December 24, 2026.
+Checked against Doraeffectz v1.0.0 on January 2, 2027.
 
 Effects, transitions and color tools all run on the GPU as OpenGL ES 3.0 shaders. Select a clip and open **Effects** in the bottom bar to add them.
 
 ## Video effects
 
-There are 38 video effects in five groups. Most have sliders, and each one can be switched off without removing it.
+There are 50 video effects in six groups. Most have sliders, and each one can be switched off without removing it. The Effects browser shows live thumbnail previews of the selected clip, category chips with counts, favorites and recent looks, search, and an applied-effects strip for toggling, adjusting or removing each layer.
 
 | Group | Effects |
 | --- | --- |
-| Color | Brightness, Contrast, Exposure, Gamma, Highlights, Saturation, Shadows, Temperature, Tint, Vibrance |
-| Filters | Cool Tone, Cyberpunk, Film Grain, Grayscale, Invert, Light Leak, Noir, Posterize, Sepia, Sharpen, VHS/Retro, Vignette, Vintage, Warm Tone |
-| Blur | Gaussian Blur, Mosaic, Motion Blur, Radial Blur, Tilt Shift, Tracked Mosaic |
-| Distortion | Chromatic Aberration, Fisheye, Glitch, Mirror, Pixelate, Wave |
+| Color | Brightness, Contrast, Duotone, Exposure, Gamma, Highlights, Saturation, Shadows, Temperature, Tint, Vibrance |
+| Filters | Cool Tone, Cyberpunk, Film Grain, Grayscale, Halftone, Invert, Light Leak, Noir, Old Film, Polaroid, Posterize, Scanline, Sepia, Sharpen, VHS/Retro, Vignette, Vintage, Warm Tone |
+| Blur | Bokeh, Gaussian Blur, Glow, Mosaic, Motion Blur, Radial Blur, Tilt Shift, Tracked Mosaic |
+| Distortion | Chromatic Aberration, Fisheye, Glitch, Kaleidoscope, Mirror, Pixelate, Wave |
+| Stylize | Film Strip, Letterbox, Neon, Sketch |
 | Keying | Chroma Key, BG Removal |
 
 Speed and Reverse live in the same list under Speed. Speed runs from 0.1x to 100x, with ramp curves and 14 presets.
@@ -24,6 +25,9 @@ A few notes on specific effects:
 - **BG Removal** uses the MediaPipe selfie segmentation model, which you download once from Settings.
 - **Film Grain** is heavier in shadows than in highlights and moves from frame to frame.
 - **Tracked Mosaic** pixelates a tracked object as it moves, for hiding a face or a license plate.
+- **Glow** and **Bokeh** bloom highlights and soften the frame with adjustable thresholds and light-spot size.
+- **Duotone**, **Old Film**, **Scanline**, **Polaroid**, **Halftone**, **Film Strip**, **Letterbox**, **Neon**, **Sketch** and **Kaleidoscope** add film-print and graphic looks while preserving source alpha.
+- The film and stylize shaders were written independently in Kotlin/GLSL after reviewing [CanCut](https://github.com/thumanggors/cancut)'s public feature list (GPL-3.0); no CanCut shader code was copied into Doraeffectz.
 
 Effects on an adjustment track apply to every clip under them, for as long as the adjustment clip lasts. One that covers only part of a clip changes just that stretch, in the preview and the export.
 
@@ -65,7 +69,7 @@ The histogram, waveform and vectorscope read the selected clip's frame at the pl
 ## Saving and sharing looks
 
 - Copy a clip's effects and paste them onto another clip.
-- Mark effects as favorites. Doraeffectz also keeps a list of the ones you used recently.
+- Mark effects as favorites (the heart on each preview card) and filter the browser by All, Favorites or Recent. Doraeffectz keeps up to 20 recent looks.
 - Export a clip's effects as an `.ncfx` file to share them. A LUT the effects use travels inside the file, and importing it installs the LUT into Doraeffectz's own storage.
 - Import `.ncstyle` packs of caption and text styles into the style gallery.
 

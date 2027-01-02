@@ -178,7 +178,7 @@ studio identity:
 - **Timeline:** video, overlay, audio, text and adjustment tracks; trim, split,
   slip, slide, roll, ripple delete, snapping, markers with previous/next jump,
   grouping, 50-level undo and autosave/version snapshots.
-- **Effects and color:** 38 GPU effects, 37 transitions, 18 blend modes, chroma
+- **Effects and color:** 50 GPU effects in six groups, 37 transitions, 18 blend modes, chroma
   key, masks with feathering and motion tracking, freehand drawing overlay baked
   into export, lift/gamma/gain/offset wheels, RGB curves, HSL qualifier, LUT
   import, color matching with a reference-clip picker and scopes.

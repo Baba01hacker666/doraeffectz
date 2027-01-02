@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -49,6 +51,16 @@ fun BoxScope.EditorPrimaryPanelHost(
     micPermissionNotice: MicPermissionNotice? = null,
     onMicPermissionNoticeAction: () -> Unit = {}
 ) {
+    val effectPreviews by viewModel.effectPreviews.collectAsState()
+    val favoriteEffects by viewModel.favoriteEffects.collectAsState()
+    val recentEffects by viewModel.recentEffects.collectAsState()
+    val effectsPanelOpen = state.panels.isOpen(PanelId.EFFECTS)
+    LaunchedEffect(effectsPanelOpen, selectedClip?.id) {
+        if (effectsPanelOpen && selectedClip != null) {
+            viewModel.generateEffectPreviews()
+        }
+    }
+
     BottomSheetSlot(
         visible = state.panels.isOpen(PanelId.MEDIA_PICKER),
         modifier = Modifier.align(Alignment.BottomCenter)
@@ -95,16 +107,39 @@ fun BoxScope.EditorPrimaryPanelHost(
             EffectsPanel(
                 selectedClip = selectedClip,
                 trackedObjects = state.trackedObjects,
+                effectPreviews = effectPreviews,
+                favoriteEffects = favoriteEffects,
+                recentEffects = recentEffects,
                 onAddEffect = { effectType ->
                     val clipId = state.selectedClipId ?: return@EffectsPanel
-                    val effect = Effect(type = effectType, params = EffectType.defaultParams(effectType))
-                    viewModel.addEffect(clipId, effect)
-                    viewModel.selectEffect(effect.id)
+                    val existing = selectedClip?.effects?.firstOrNull { it.type == effectType }
+                    if (existing != null) {
+                        viewModel.selectEffect(existing.id)
+                    } else {
+                        val effect = Effect(type = effectType, params = EffectType.defaultParams(effectType))
+                        viewModel.addEffect(clipId, effect)
+                        viewModel.trackEffectUsage(effectType)
+                        viewModel.selectEffect(effect.id)
+                    }
                     viewModel.hideEffectsPanel()
                 },
                 onAddTrackedMosaic = { trackedObject ->
                     viewModel.applyTrackedMosaicToObject(trackedObject.id)
                     viewModel.hideEffectsPanel()
+                },
+                onToggleFavorite = viewModel::toggleEffectFavorite,
+                onSelectAppliedEffect = { applied ->
+                    viewModel.selectEffect(applied.id)
+                    viewModel.hideEffectsPanel()
+                },
+                onToggleAppliedEffect = { applied ->
+                    val clipId = state.selectedClipId ?: return@EffectsPanel
+                    viewModel.toggleEffectEnabled(clipId, applied.id)
+                },
+                onRemoveAppliedEffect = { applied ->
+                    val clipId = state.selectedClipId ?: return@EffectsPanel
+                    viewModel.removeEffect(clipId, applied.id)
+                    if (state.selectedEffectId == applied.id) viewModel.clearSelectedEffect()
                 },
                 onClose = viewModel::hideEffectsPanel
             )

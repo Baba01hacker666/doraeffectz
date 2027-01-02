@@ -27,8 +27,8 @@ used for feature and UX research.
 
 ### Effects, transitions and color
 
-- 38 GPU video effects (built-in GLSL shaders and Media3 effects), 37 GPU
-  transitions, 18 blend modes and chroma key.
+- 50 GPU video effects across six groups — including independently written Glow, Bokeh, Kaleidoscope, Halftone, Neon, Sketch, Duotone, Old Film, Scanline, Letterbox, Polaroid and Film Strip shaders — plus 37 GPU transitions, 18 blend modes and chroma key.
+- FX browser with clip thumbnail previews, category counts, search, All/Favorites/Recent filters and an applied-effects strip for enable, adjust and remove.
 - Rectangle, ellipse, freehand and gradient masks with feathering, mask
   keyframes and template-matching motion tracking.
 - Color grading with lift/gamma/gain/offset wheels, RGB curves, an HSL
@@ -128,7 +128,7 @@ boundary is explicit:
 | [open-video-editor](https://github.com/devhyper/open-video-editor) | GPL-3.0 | Feature and UX reference for trim, grayscale, resolution, scale and rotate. No GPL code copied. |
 | [effectcraft-android](https://github.com/kanaaka/effectcraft-android) | Apache-2.0 / MIT | Composition/layer compositor workflow, multi-layer timeline, project files, render queue/output routing, system-font discovery and Android porting notes. |
 | [Outfit](https://github.com/Outfitio/Outfit-Fonts) | SIL OFL 1.1 | Bundled UI typeface; license text in `docs/Outfit-OFL.txt`. |
-| [CanCut](https://github.com/thumanggors/cancut) | GPL-3.0 | Architecture and feature research for multi-ratio canvas math, accent contrast policy, procedural sound generation and local editing-agent commands. Reimplemented independently in Kotlin; no GPL code copied. |
+| [CanCut](https://github.com/thumanggors/cancut) | GPL-3.0 | Architecture and feature research for multi-ratio canvas math, accent contrast policy, procedural sound generation, local editing-agent commands, and the film/stylize GPU effect set and FX browser workflow. Reimplemented independently in Kotlin/GLSL; no GPL code copied. |
 
 No GPL-licensed source was copied into Doraeffectz. The project stays under
 the MIT License.

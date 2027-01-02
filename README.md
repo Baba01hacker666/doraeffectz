@@ -54,7 +54,7 @@ With Android SDK build tools installed, `apksigner verify --print-certs <apk>` p
 | --- | --- |
 | Timeline | Video, audio, overlay, text and adjustment tracks. Trim, split, slip, slide and roll, ripple delete, clip grouping, magnetic snapping, colored markers with previous/next jump and 50 levels of undo |
 | Speed and motion | Speed from 0.1x to 100x with ramp curves and 14 presets. Keyframes for position, scale, rotation, opacity and volume with 12 easing curves |
-| Effects and transitions | 37 GPU transitions, 38 video effects, 18 blend modes and chroma key. Rectangle, ellipse, freehand and gradient masks with feathering and motion tracking; freehand drawing overlay with undo/clear and export baking |
+| Effects and transitions | 37 GPU transitions, 50 video effects in six groups, 18 blend modes and chroma key. Rectangle, ellipse, freehand and gradient masks with feathering and motion tracking; freehand drawing overlay with undo/clear and export baking |
 | Preview editing | Select clips, text overlays and image/video overlays directly in the preview; drag to move, corner handles to resize and the top handle to rotate |
 | Color | Lift, gamma, gain and offset wheels, RGB curves, an HSL qualifier, `.cube` and `.3dl` LUT import, color matching between clips with a reference-clip picker, plus a histogram, waveform and vectorscope |
 | Audio | A mixer with pan, mute, solo and VU meters, 15 audio effects, voiceover recording, beat detection, auto-duck, EBU R128 loudness normalization and DeepFilterNet 3 noise reduction |
@@ -116,7 +116,7 @@ Everything marked Yes runs on the phone. Some tools need a model download first,
 - Redesigned monochrome studio theme: black and charcoal surfaces, white primary controls, flat fills, custom line icons and direct preview manipulation for clips, text and image/video overlays.
 - Bundled Outfit typeface across the app.
 - Reworked projects/home dashboard with the Effects Studio header, refreshed copy and localized feature chips in English, Spanish and Simplified Chinese.
-- Full ClearCut editing engine retained: multi-track timeline, 38 GPU effects, 37 transitions, 18 blend modes, color grading and scopes, audio mixer and DSP, captions, on-device AI tools, 4K export and timeline interchange.
+- Full ClearCut editing engine retained: multi-track timeline, 50 GPU effects, 37 transitions, 18 blend modes, color grading and scopes, audio mixer and DSP, captions, on-device AI tools, 4K export and timeline interchange.
 - Split CI: pushes and pull requests run repository validators and the JVM verification suite only; debug APK builds run separately on demand or release tags, with ARMv7 and ARM64 uploaded as distinct per-ABI artifacts.
 
 Older upstream engine history is preserved in [CHANGELOG.md](CHANGELOG.md).

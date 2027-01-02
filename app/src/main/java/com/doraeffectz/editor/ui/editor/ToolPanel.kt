@@ -1,5 +1,6 @@
 package com.doraeffectz.editor.ui.editor
 
+import android.graphics.Bitmap
 import com.doraeffectz.editor.ui.theme.DoraeffectzAccents
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -11,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.*
@@ -20,7 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -577,20 +581,56 @@ private fun SubMenuList(
     }
 }
 
+private enum class EffectLibraryScope { ALL, FAVORITES, RECENT }
+
 @Composable
 fun EffectsPanel(
     selectedClip: Clip?,
     trackedObjects: List<TrackedObject> = emptyList(),
+    effectPreviews: Map<EffectType, Bitmap> = emptyMap(),
+    favoriteEffects: Set<EffectType> = emptySet(),
+    recentEffects: List<EffectType> = emptyList(),
     onAddEffect: (EffectType) -> Unit,
     onAddTrackedMosaic: (TrackedObject) -> Unit = {},
+    onToggleFavorite: (EffectType) -> Unit = {},
+    onSelectAppliedEffect: (Effect) -> Unit = {},
+    onToggleAppliedEffect: (Effect) -> Unit = {},
+    onRemoveAppliedEffect: (Effect) -> Unit = {},
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val semanticColors = LocalDoraeffectzColors.current
     var selectedCategory by remember { mutableStateOf(EffectCategory.COLOR) }
+    var libraryScope by remember { mutableStateOf(EffectLibraryScope.ALL) }
+    var searchQuery by remember { mutableStateOf("") }
     val accent = effectAccent(selectedCategory)
-    val effects = remember(selectedCategory) {
-        genericAddableEffectTypes.filter { it.category == selectedCategory }
+    val recentOrder = remember(recentEffects) {
+        recentEffects.withIndex().associate { (index, type) -> type to index }
+    }
+    val scopeEffects = remember(libraryScope, favoriteEffects, recentEffects, recentOrder) {
+        genericAddableEffectTypes.filter { type ->
+            when (libraryScope) {
+                EffectLibraryScope.ALL -> true
+                EffectLibraryScope.FAVORITES -> type in favoriteEffects
+                EffectLibraryScope.RECENT -> type in recentOrder
+            }
+        }
+    }
+    val scopedEffects = remember(scopeEffects, searchQuery) {
+        val query = searchQuery.trim()
+        scopeEffects.filter { type ->
+            query.isEmpty() ||
+                type.displayName.contains(query, ignoreCase = true) ||
+                type.category.displayName.contains(query, ignoreCase = true)
+        }
+    }
+    val effects = remember(selectedCategory, scopedEffects, libraryScope, recentOrder) {
+        val matching = scopedEffects.filter { it.category == selectedCategory }
+        if (libraryScope == EffectLibraryScope.RECENT) {
+            matching.sortedBy { recentOrder[it] ?: Int.MAX_VALUE }
+        } else {
+            matching
+        }
     }
     val clipTrackedObjects = remember(selectedClip?.id, trackedObjects) {
         selectedClip?.let { clip ->
@@ -606,7 +646,8 @@ fun EffectsPanel(
         icon = Icons.Default.AutoFixHigh,
         accent = accent,
         onClose = onClose,
-        modifier = modifier.heightIn(max = 360.dp)
+        modifier = modifier.heightIn(max = 480.dp),
+        scrollable = true
     ) {
         PremiumPanelCard(accent = accent) {
             Row(
@@ -625,6 +666,108 @@ fun EffectsPanel(
                 }
             }
 
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium,
+                placeholder = {
+                    Text(
+                        text = stringResource(R.string.panel_effects_search_hint),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
+                trailingIcon = if (searchQuery.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(
+                                imageVector = Icons.Default.Clear,
+                                contentDescription = stringResource(R.string.panel_effects_clear_search),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+                shape = RoundedCornerShape(Radius.lg),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accent,
+                    unfocusedBorderColor = semanticColors.cardStroke,
+                    focusedContainerColor = semanticColors.panelHighest,
+                    unfocusedContainerColor = semanticColors.panelHighest,
+                    cursorColor = accent,
+                    focusedTextColor = semanticColors.text,
+                    unfocusedTextColor = semanticColors.text,
+                    focusedPlaceholderColor = semanticColors.subtext,
+                    unfocusedPlaceholderColor = semanticColors.subtext
+                )
+            )
+
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                EffectLibraryScope.entries.forEach { scope ->
+                    val scopeLabel = when (scope) {
+                        EffectLibraryScope.ALL -> R.string.effect_library_all
+                        EffectLibraryScope.FAVORITES -> R.string.effect_library_favorites
+                        EffectLibraryScope.RECENT -> R.string.effect_library_recent
+                    }
+                    val scopeIcon = when (scope) {
+                        EffectLibraryScope.ALL -> Icons.Default.AutoFixHigh
+                        EffectLibraryScope.FAVORITES -> Icons.Default.Favorite
+                        EffectLibraryScope.RECENT -> Icons.Default.History
+                    }
+                    val isSelected = libraryScope == scope
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = {
+                            libraryScope = scope
+                            val matches = genericAddableEffectTypes.filter { type ->
+                                when (scope) {
+                                    EffectLibraryScope.ALL -> true
+                                    EffectLibraryScope.FAVORITES -> type in favoriteEffects
+                                    EffectLibraryScope.RECENT -> type in recentOrder
+                                }
+                            }
+                            if (matches.none { it.category == selectedCategory }) {
+                                matches.firstOrNull()?.let { selectedCategory = it.category }
+                            }
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = scopeIcon,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = stringResource(scopeLabel),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = semanticColors.panel,
+                            labelColor = semanticColors.subtext,
+                            iconColor = semanticColors.subtext,
+                            selectedContainerColor = accent.copy(alpha = 0.18f),
+                            selectedLabelColor = accent,
+                            selectedLeadingIconColor = accent
+                        )
+                    )
+                }
+            }
+
             Text(
                 text = stringResource(R.string.panel_effects_categories),
                 color = DoraeffectzAccents.Rosewater,
@@ -638,29 +781,121 @@ fun EffectsPanel(
                 EffectCategory.entries
                     .filter { category -> genericAddableEffectTypes.any { it.category == category } }
                     .forEach { category ->
-                    val isSelected = selectedCategory == category
-                    val categoryAccent = effectAccent(category)
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { selectedCategory = category },
-                        label = {
-                            Text(
-                                text = category.displayName,
-                                style = MaterialTheme.typography.labelMedium
+                        val count = scopedEffects.count { it.category == category }
+                        val isSelected = selectedCategory == category
+                        val categoryAccent = effectAccent(category)
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { selectedCategory = category },
+                            label = {
+                                Text(
+                                    text = stringResource(
+                                        R.string.panel_effects_category_count,
+                                        category.displayName,
+                                        count
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = semanticColors.panel,
+                                labelColor = semanticColors.subtext,
+                                selectedContainerColor = categoryAccent.copy(alpha = 0.18f),
+                                selectedLabelColor = categoryAccent
                             )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = semanticColors.panel,
-                            labelColor = semanticColors.subtext,
-                            selectedContainerColor = categoryAccent.copy(alpha = 0.18f),
-                            selectedLabelColor = categoryAccent
                         )
-                    )
-                }
+                    }
             }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
+
+        if (selectedClip != null && selectedClip.effects.isNotEmpty()) {
+            PremiumPanelCard(accent = accent) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.tool_applied),
+                        color = semanticColors.text,
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    PremiumPanelPill(
+                        text = selectedClip.effects.size.toString(),
+                        accent = DoraeffectzAccents.Green
+                    )
+                }
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(end = 4.dp)
+                ) {
+                    items(selectedClip.effects, key = { it.id }) { applied ->
+                        val appliedAccent = effectAccent(applied.type.category)
+                        Surface(
+                            onClick = { onSelectAppliedEffect(applied) },
+                            color = semanticColors.panelHighest,
+                            shape = RoundedCornerShape(Radius.lg),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (applied.enabled) appliedAccent.copy(alpha = 0.42f)
+                                else semanticColors.cardStroke
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 10.dp, end = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Icon(
+                                    imageVector = effectIcon(applied.type.category),
+                                    contentDescription = null,
+                                    tint = if (applied.enabled) appliedAccent else semanticColors.subtext,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = applied.type.displayName,
+                                    color = if (applied.enabled) semanticColors.text else semanticColors.subtext,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.widthIn(max = 96.dp)
+                                )
+                                IconButton(
+                                    onClick = { onToggleAppliedEffect(applied) },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (applied.enabled) Icons.Default.Visibility
+                                        else Icons.Default.VisibilityOff,
+                                        contentDescription = stringResource(
+                                            if (applied.enabled) R.string.tool_disable else R.string.tool_enable
+                                        ),
+                                        tint = if (applied.enabled) DoraeffectzAccents.Green
+                                        else semanticColors.subtext,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onRemoveAppliedEffect(applied) },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = stringResource(R.string.tool_remove),
+                                        tint = DoraeffectzAccents.Red,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
         if (clipTrackedObjects.isNotEmpty()) {
             PremiumPanelCard(accent = DoraeffectzAccents.Sky) {
@@ -737,68 +972,116 @@ fun EffectsPanel(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(end = 4.dp)
-        ) {
-            items(effects) { effectType ->
-                val isApplied = selectedClip?.effects?.any { it.type == effectType } == true
-                Surface(
-                    modifier = Modifier.width(112.dp),
-                    onClick = { onAddEffect(effectType) },
-                    color = semanticColors.panelHighest,
-                    shape = RoundedCornerShape(Radius.xl),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (isApplied) accent.copy(alpha = 0.34f) else semanticColors.cardStroke
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .background(
-                                if (isApplied) accent.copy(alpha = 0.08f) else Color.Transparent
-                            )
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+        if (effects.isEmpty()) {
+            Text(
+                text = when {
+                    libraryScope == EffectLibraryScope.FAVORITES && scopeEffects.isEmpty() ->
+                        stringResource(R.string.effect_library_no_favorites)
+                    libraryScope == EffectLibraryScope.RECENT && scopeEffects.isEmpty() ->
+                        stringResource(R.string.effect_library_no_recent)
+                    else -> stringResource(R.string.panel_effects_no_matches)
+                },
+                color = semanticColors.subtext,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(vertical = 10.dp)
+            )
+        } else {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(end = 4.dp)
+            ) {
+                items(effects, key = { it.name }) { effectType ->
+                    val isApplied = selectedClip?.effects?.any { it.type == effectType } == true
+                    val isFavorite = effectType in favoriteEffects
+                    val preview = effectPreviews[effectType]
+                    val cardAccent = effectAccent(effectType.category)
+                    Surface(
+                        modifier = Modifier.width(136.dp),
+                        onClick = { onAddEffect(effectType) },
+                        color = semanticColors.panelHighest,
+                        shape = RoundedCornerShape(Radius.xl),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (isApplied) cardAccent.copy(alpha = 0.4f) else semanticColors.cardStroke
+                        )
                     ) {
-                        Box(
+                        Column(
                             modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(Radius.xl))
                                 .background(
-                                    if (isApplied) accent.copy(alpha = 0.18f)
-                                    else semanticColors.panel
-                                ),
-                            contentAlignment = Alignment.Center
+                                    if (isApplied) cardAccent.copy(alpha = 0.08f) else Color.Transparent
+                                )
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(
-                                imageVector = effectIcon(selectedCategory),
-                                contentDescription = effectType.displayName,
-                                tint = if (isApplied) accent else semanticColors.subtext,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(16f / 9f)
+                                    .clip(RoundedCornerShape(Radius.lg))
+                                    .background(semanticColors.panel),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (preview != null) {
+                                    Image(
+                                        bitmap = preview.asImageBitmap(),
+                                        contentDescription = effectType.displayName,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = effectIcon(effectType.category),
+                                        contentDescription = effectType.displayName,
+                                        tint = if (isApplied) cardAccent else semanticColors.subtext,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Surface(
+                                    onClick = { onToggleFavorite(effectType) },
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(4.dp)
+                                        .size(26.dp),
+                                    shape = CircleShape,
+                                    color = Color.Black.copy(alpha = 0.45f)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Favorite,
+                                            contentDescription = stringResource(R.string.effect_library_toggle_favorite_cd),
+                                            tint = if (isFavorite) DoraeffectzAccents.Red
+                                            else Color.White.copy(alpha = 0.78f),
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    }
+                                }
+                                if (isApplied) {
+                                    PremiumPanelPill(
+                                        text = stringResource(R.string.tool_applied),
+                                        accent = DoraeffectzAccents.Green,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomStart)
+                                            .padding(4.dp)
+                                    )
+                                }
+                            }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = effectType.displayName,
-                                color = semanticColors.text,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = selectedCategory.displayName,
-                                color = semanticColors.subtext,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-
-                        if (isApplied) {
-                            PremiumPanelPill(
-                                text = stringResource(R.string.tool_applied),
-                                accent = DoraeffectzAccents.Green
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = effectType.displayName,
+                                    color = semanticColors.text,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = effectType.category.displayName,
+                                    color = semanticColors.subtext,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }
@@ -1768,6 +2051,7 @@ private fun effectAccent(category: EffectCategory): Color = when (category) {
     EffectCategory.FILTER -> DoraeffectzAccents.Mauve
     EffectCategory.BLUR -> DoraeffectzAccents.Sky
     EffectCategory.DISTORTION -> DoraeffectzAccents.Peach
+    EffectCategory.STYLIZE -> DoraeffectzAccents.Rosewater
     EffectCategory.KEYING -> DoraeffectzAccents.Green
     EffectCategory.SPEED -> DoraeffectzAccents.Yellow
 }
@@ -1777,6 +2061,7 @@ private fun effectIcon(category: EffectCategory): ImageVector = when (category) 
     EffectCategory.FILTER -> Icons.Default.FilterVintage
     EffectCategory.BLUR -> Icons.Default.BlurOn
     EffectCategory.DISTORTION -> Icons.Default.Waves
+    EffectCategory.STYLIZE -> Icons.Default.AutoAwesome
     EffectCategory.KEYING -> Icons.Default.Wallpaper
     EffectCategory.SPEED -> Icons.Default.Speed
 }
