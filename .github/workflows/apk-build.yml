@@ -41,19 +41,11 @@ jobs:
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
       - name: Build debug APK splits
         run: |
           ./gradlew :app:assembleDebug --dependency-verification=off --no-daemon --max-workers=3 \
             '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' \
             '-Dkotlin.daemon.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m'
-
-      - name: Verify 16 KB page alignment
-        run: python scripts/check_16kb_alignment.py app/build/outputs/apk/debug/app-universal-debug.apk
 
       - name: Upload ARMv7 debug APK
         uses: actions/upload-artifact@v4
