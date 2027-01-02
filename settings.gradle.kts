@@ -15,6 +15,9 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // Locally staged Robolectric runtimes keep JVM tests deterministic when
+        // Maven Central rate-limits CI runners (HTTP 429).
+        mavenLocal()
         google()
         mavenCentral()
     }
