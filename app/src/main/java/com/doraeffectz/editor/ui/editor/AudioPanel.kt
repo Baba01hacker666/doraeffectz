@@ -488,7 +488,7 @@ private fun ProceduralSoundLibraryCard(
         ProceduralSoundGroup(
             title = stringResource(R.string.audio_sound_section_sfx),
             sounds = ProceduralSoundLibrary.ofKind(ProceduralSoundKind.SFX),
-            accent = DoraeffectzAccents.Gold,
+            accent = DoraeffectzAccents.Peach,
             onAddProceduralSound = onAddProceduralSound
         )
     }

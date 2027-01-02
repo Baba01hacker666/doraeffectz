@@ -3638,4 +3638,20 @@
     <string name="audio_sound_sfx_boom">轰隆</string>
     <string name="audio_sound_sfx_swish">挥动</string>
     <string name="audio_sound_sfx_glitch">故障</string>
+    <!-- Editing agent command bar -->
+    <string name="tool_ai_agent_command">编辑智能体</string>
+    <string name="agent_command_title">编辑智能体</string>
+    <string name="agent_command_subtitle">通过与编辑器控件相同的可撤销路径运行本地时间线命令。</string>
+    <string name="agent_command_input_label">命令</string>
+    <string name="agent_command_input_hint">例如 speed 1.5、volume 80%、marker Intro</string>
+    <string name="agent_command_help_title">命令语法</string>
+    <string name="agent_command_run">运行命令</string>
+    <string name="agent_command_close">关闭</string>
+    <string name="agent_command_needs_clip_hint">编辑片段类命令需要先在时间线中选择一个片段。</string>
+    <string name="agent_command_applied_toast">命令已应用</string>
+    <string name="agent_command_needs_clip_toast">请先选择片段再运行该命令</string>
+    <string name="agent_command_empty_toast">请输入命令</string>
+    <string name="agent_command_unknown_toast">未知命令</string>
+    <string name="agent_command_invalid_toast">命令参数无效</string>
+    <string name="agent_command_missing_toast">命令需要一个值</string>
 </resources>

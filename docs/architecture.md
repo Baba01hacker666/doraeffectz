@@ -155,6 +155,21 @@ tested and changed independently:
   `ExportDrawingOverlay.kt` renders one alpha-correct bitmap overlay reused
   across exported frames. Stream-copy, mixed-render and resume fast paths are
   disabled when drawings exist.
+- **Canvas geometry:** `CanvasGeometry.kt` owns ratio parsing, nearest-ratio
+  snapping for decoded media dimensions and even-dimension canvas sizing for
+  every `AspectRatio` entry.
+- **Accent theming:** `AccentPalette.kt` defines the eight accent presets and
+  `AccentPalettePolicy`, which adjusts custom colors for WCAG AA text contrast
+  and updates the semantic colors and Material color scheme without changing the
+  dark-only appearance modes.
+- **Procedural audio:** `ProceduralAudioSynth.kt` deterministically synthesizes
+  the 20-entry music/SFX catalog as stereo 16-bit PCM WAV bytes with no bundled
+  sample assets; the audio panel writes the result to cache and inserts it as a
+  managed audio clip.
+- **Editing agent commands:** `AgentCommandParser.kt` turns a compact local
+  command language into typed `AgentAction` values; `EditorViewModel` executes
+  them through existing undo, trim, fade, speed and volume mutations, and
+  `AgentCommandSheet` provides the command palette surface.
 
 Each module has a focused JVM or Robolectric test, and
 `scripts/smart_headless_qa.py` maps changed files to those tests and the

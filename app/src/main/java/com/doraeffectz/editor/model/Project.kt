@@ -59,6 +59,8 @@ enum class AspectRatio(val widthRatio: Int, val heightRatio: Int, val label: Str
     RATIO_5_8(375, 812, "5.8\"");
 
     fun toFloat(): Float = widthRatio.toFloat() / heightRatio.toFloat()
+
+    companion object
 }
 
 enum class Resolution(val width: Int, val height: Int, val label: String) {

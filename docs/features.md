@@ -14,6 +14,9 @@ used for feature and UX research.
 - Magnetic snapping, clip grouping, colored timeline markers with previous/next
   jump controls, loop playback, track lock/mute/solo/visibility and waveform
   thumbnails.
+- Eleven canvas ratios (including 2:1, 2.35:1, 1.85:1 and tall phone canvas),
+  ratio-label parsing, decoded-dimension snapping and encoder-safe even canvas
+  sizing through `CanvasGeometry`.
 - Second-level zoom from fit-to-timeline down to frame level, with real touch
   handles for trim, clip, keyframe and mask editing.
 - Direct preview manipulation for clips, text overlays and image/video
@@ -53,6 +56,8 @@ used for feature and UX research.
 - Voiceover recording, TTS preview, beat detection, auto-duck and EBU R128
   loudness normalization.
 - DeepFilterNet 3 noise reduction with a spectral-gate fallback.
+- Procedural sound library with 12 synthesized music loops and 8 sound effects
+  rendered entirely on device to WAV and added straight to the audio track.
 
 ### Text, captions and AI
 
@@ -67,6 +72,9 @@ used for feature and UX research.
   download).
 - Planned and dependency-gated tools are labelled in the README capability table
   and `docs/models.md`; they do not appear as available until wired.
+- Local editing-agent command bar (`speed`, `volume`, `fadein`, `fadeout`,
+  `trim`, `marker`, `split`, `duplicate`, `delete`) parsed by `AgentCommandParser`
+  and applied through the same undo-safe editor mutations as manual controls.
 
 ### Export and projects
 
@@ -93,6 +101,9 @@ used for feature and UX research.
   actions, flat semantic fills and no gradients or glow effects. High-contrast
   mode preserves WCAG contrast, and the chrome uses a custom monochrome line-icon
   set instead of the Material icon font.
+- **Accent palette:** eight studio accent presets plus a validated custom
+  `#RRGGBB` accent, with automatic WCAG AA contrast adjustment across dark
+  panels and a readable on-accent foreground.
 - **Typography:** bundled Outfit regular, medium, semibold and bold faces
   wired through the Material 3 type scale.
 - **Home screen:** branded Effects Studio header, refreshed hero copy, recent
@@ -117,6 +128,7 @@ boundary is explicit:
 | [open-video-editor](https://github.com/devhyper/open-video-editor) | GPL-3.0 | Feature and UX reference for trim, grayscale, resolution, scale and rotate. No GPL code copied. |
 | [effectcraft-android](https://github.com/kanaaka/effectcraft-android) | Apache-2.0 / MIT | Composition/layer compositor workflow, multi-layer timeline, project files, render queue/output routing, system-font discovery and Android porting notes. |
 | [Outfit](https://github.com/Outfitio/Outfit-Fonts) | SIL OFL 1.1 | Bundled UI typeface; license text in `docs/Outfit-OFL.txt`. |
+| [CanCut](https://github.com/thumanggors/cancut) | GPL-3.0 | Architecture and feature research for multi-ratio canvas math, accent contrast policy, procedural sound generation and local editing-agent commands. Reimplemented independently in Kotlin; no GPL code copied. |
 
 No GPL-licensed source was copied into Doraeffectz. The project stays under
 the MIT License.

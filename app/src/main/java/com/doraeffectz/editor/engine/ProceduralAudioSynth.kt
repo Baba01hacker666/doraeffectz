@@ -493,6 +493,6 @@ object ProceduralAudioSynth {
         fun noise(): Float = next() * 2f - 1f
     }
 
-    private const val SR = SAMPLE_RATE.toFloat()
-    private const val TAU = 2f * PI.toFloat()
+    private const val SR = 44_100f
+    private const val TAU = 6.2831853f
 }

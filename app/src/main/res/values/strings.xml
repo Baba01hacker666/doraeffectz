@@ -3939,4 +3939,20 @@
     <string name="audio_sound_sfx_boom">Boom</string>
     <string name="audio_sound_sfx_swish">Swish</string>
     <string name="audio_sound_sfx_glitch">Glitch</string>
+    <!-- Editing agent command bar -->
+    <string name="tool_ai_agent_command">Editing agent</string>
+    <string name="agent_command_title">Editing agent</string>
+    <string name="agent_command_subtitle">Run local timeline commands through the same undo-safe path as the editor controls.</string>
+    <string name="agent_command_input_label">Command</string>
+    <string name="agent_command_input_hint">e.g. speed 1.5, volume 80%, marker Intro</string>
+    <string name="agent_command_help_title">Command syntax</string>
+    <string name="agent_command_run">Run command</string>
+    <string name="agent_command_close">Close</string>
+    <string name="agent_command_needs_clip_hint">Commands that edit a clip need a selected clip on the timeline.</string>
+    <string name="agent_command_applied_toast">Command applied</string>
+    <string name="agent_command_needs_clip_toast">Select a clip first for that command</string>
+    <string name="agent_command_empty_toast">Enter a command</string>
+    <string name="agent_command_unknown_toast">Unknown command</string>
+    <string name="agent_command_invalid_toast">Invalid command argument</string>
+    <string name="agent_command_missing_toast">Command needs a value</string>
 </resources>

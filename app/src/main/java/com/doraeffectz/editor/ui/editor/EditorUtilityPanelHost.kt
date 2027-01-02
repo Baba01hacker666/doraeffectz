@@ -468,6 +468,17 @@ fun BoxScope.EditorUtilityPanelHost(
     }
 
     BottomSheetSlot(
+        visible = state.panels.isOpen(PanelId.AGENT_COMMAND),
+        modifier = Modifier.align(Alignment.BottomCenter)
+    ) {
+        AgentCommandSheet(
+            hasSelectedClip = state.selectedClipId != null,
+            onRunCommand = viewModel::executeAgentCommand,
+            onDismiss = viewModel::hideAgentCommand
+        )
+    }
+
+    BottomSheetSlot(
         visible = state.panels.isOpen(PanelId.TTS),
         modifier = Modifier.align(Alignment.BottomCenter)
     ) {

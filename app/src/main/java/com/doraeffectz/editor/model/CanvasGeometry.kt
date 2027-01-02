@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
  */
 object CanvasGeometry {
     const val MAX_LONG_SIDE = 4096
-    private const val MAX_SOURCE_DIMENSION = 1 shl 20
+    private const val MAX_SOURCE_DIMENSION = 1_048_576
     private const val MIN_RATIO_TERM = 0.01
     private const val MAX_RATIO_TERM = 100_000.0
 
@@ -26,6 +26,7 @@ object CanvasGeometry {
     fun parseRatio(input: String): AspectRatio? {
         val trimmed = input.trim()
         if (trimmed.isEmpty()) return null
+        AspectRatio.entries.firstOrNull { it.label.equals(trimmed, ignoreCase = true) }?.let { return it }
         val parts = trimmed.split(':')
         if (parts.size != 2) return null
         val rawWidth = parts[0].trim().toDoubleOrNull() ?: return null
@@ -80,28 +81,25 @@ object CanvasGeometry {
         maxLongSide: Int = MAX_LONG_SIDE,
     ): Pair<Int, Int> {
         val evenShort = evenAtLeastTwo(shortSide)
-        val evenMaxLong = evenAtLeastTwo(maxLongSide)
-        val longFromSixteenNine = evenAtLeastTwo((evenShort.toLong() * 16L / 9L).toInt())
-        val width = aspect.widthRatio.toLong()
-        val height = aspect.heightRatio.toLong()
-        return if (width >= height) {
-            if (width * 9L > height * 16L) {
-                val widthOut = evenAtLeastTwo(longFromSixteenNine)
-                val heightOut = evenAtLeastTwo((widthOut.toLong() * height / width).toInt())
-                widthOut to heightOut
-            } else {
-                val widthOut = evenAtLeastTwo((evenShort.toLong() * width / height).toInt())
-                widthOut to evenShort
+        val evenMaxLong = maxOf(evenShort, evenAtLeastTwo(maxLongSide))
+        val widthRatio = aspect.widthRatio.toLong()
+        val heightRatio = aspect.heightRatio.toLong()
+        return if (widthRatio >= heightRatio) {
+            var height = evenShort
+            var width = evenAtLeastTwo((height * widthRatio / heightRatio).toInt())
+            if (width > evenMaxLong) {
+                width = evenMaxLong
+                height = evenAtLeastTwo((width * heightRatio / widthRatio).toInt())
             }
+            width to height
         } else {
-            val tallHeight = evenAtLeastTwo((evenShort.toLong() * height / width).toInt())
-            val longLimit = maxOf(longFromSixteenNine, evenMaxLong)
-            if (tallHeight > longLimit) {
-                val widthOut = evenAtLeastTwo((longLimit.toLong() * width / height).toInt())
-                widthOut to longLimit
-            } else {
-                evenShort to tallHeight
+            var width = evenShort
+            var height = evenAtLeastTwo((width * heightRatio / widthRatio).toInt())
+            if (height > evenMaxLong) {
+                height = evenMaxLong
+                width = evenAtLeastTwo((height * widthRatio / heightRatio).toInt())
             }
+            width to height
         }
     }
 

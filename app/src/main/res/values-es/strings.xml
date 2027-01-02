@@ -3664,4 +3664,20 @@
     <string name="audio_sound_sfx_boom">Boom</string>
     <string name="audio_sound_sfx_swish">Swish</string>
     <string name="audio_sound_sfx_glitch">Glitch</string>
+    <!-- Editing agent command bar -->
+    <string name="tool_ai_agent_command">Agente de edición</string>
+    <string name="agent_command_title">Agente de edición</string>
+    <string name="agent_command_subtitle">Ejecuta comandos locales de línea de tiempo con la misma ruta segura para deshacer que los controles del editor.</string>
+    <string name="agent_command_input_label">Comando</string>
+    <string name="agent_command_input_hint">p. ej. speed 1.5, volume 80%, marker Intro</string>
+    <string name="agent_command_help_title">Sintaxis de comandos</string>
+    <string name="agent_command_run">Ejecutar comando</string>
+    <string name="agent_command_close">Cerrar</string>
+    <string name="agent_command_needs_clip_hint">Los comandos que editan un clip necesitan un clip seleccionado en la línea de tiempo.</string>
+    <string name="agent_command_applied_toast">Comando aplicado</string>
+    <string name="agent_command_needs_clip_toast">Selecciona primero un clip para ese comando</string>
+    <string name="agent_command_empty_toast">Introduce un comando</string>
+    <string name="agent_command_unknown_toast">Comando desconocido</string>
+    <string name="agent_command_invalid_toast">Argumento de comando no válido</string>
+    <string name="agent_command_missing_toast">El comando necesita un valor</string>
 </resources>
