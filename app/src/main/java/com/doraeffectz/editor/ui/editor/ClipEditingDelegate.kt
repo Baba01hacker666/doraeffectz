@@ -1,13 +1,18 @@
 package com.doraeffectz.editor.ui.editor
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.text.format.Formatter
 import com.doraeffectz.editor.engine.AppLog
 import com.doraeffectz.editor.engine.ColorRenderPlanner
 import com.doraeffectz.editor.R
+import com.doraeffectz.editor.engine.IngestResult
 import com.doraeffectz.editor.engine.MediaImportEngine
 import com.doraeffectz.editor.engine.VideoEngine
 import com.doraeffectz.editor.engine.discardUnreadableCopies
+import com.doraeffectz.editor.engine.importUriToManagedMediaWithProgress
+import kotlinx.coroutines.CancellationException
 import com.doraeffectz.editor.model.Clip
 import com.doraeffectz.editor.model.SourceColorMetadata
 import com.doraeffectz.editor.model.Track
@@ -94,6 +99,69 @@ class ClipEditingDelegate(
     private val _rollPreview = MutableStateFlow<RollPreview?>(null)
     internal val rollPreview: StateFlow<RollPreview?> = _rollPreview.asStateFlow()
     // --- Add Clip ---
+    /**
+     * Direct audio-only import for the Audio tab and radial "add audio" action.
+     *
+     * The document picker filter is advisory, so the resolved MIME type is verified
+     * before copying into managed storage and appending to the timeline audio track.
+     */
+    fun importAudioAndAddToTrack(uri: Uri) {
+        val mimeType = runCatching { appContext.contentResolver.getType(uri) }
+            .getOrNull()
+            .orEmpty()
+        if (!mimeType.startsWith("audio/") && mimeType != "application/ogg") {
+            showToast(text(R.string.media_picker_audio_only))
+            return
+        }
+        scope.launch {
+            var persisted = false
+            try {
+                persisted = runCatching {
+                    appContext.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                    true
+                }.getOrDefault(false)
+                val result = withContext(Dispatchers.IO) {
+                    importUriToManagedMediaWithProgress(
+                        context = appContext,
+                        uri = uri,
+                        mediaType = "audio"
+                    )
+                }
+                when (result) {
+                    is IngestResult.Success -> addClipToTrack(result.managedUri, TrackType.AUDIO)
+                    is IngestResult.InsufficientSpace -> showToast(
+                        text(
+                            R.string.media_picker_insufficient_space_format,
+                            Formatter.formatFileSize(appContext, result.requiredBytes),
+                            Formatter.formatFileSize(appContext, result.availableBytes)
+                        )
+                    )
+                    is IngestResult.Cancelled -> Unit
+                    is IngestResult.Failed -> {
+                        AppLog.w("ClipEditingDelegate", "Audio import failed: ${result.reason}")
+                        showToast(text(R.string.media_picker_local_copy_failed))
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.e("ClipEditingDelegate", "Audio import failed", e)
+                showToast(text(R.string.editor_import_failed_toast))
+            } finally {
+                if (persisted) {
+                    runCatching {
+                        appContext.contentResolver.releasePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                }
+            }
+        }
+    }
     fun addClipToTrack(uri: Uri, trackType: TrackType = TrackType.VIDEO) {
         scope.launch {
             val mediaInfo = try {

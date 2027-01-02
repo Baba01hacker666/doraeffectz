@@ -2,9 +2,8 @@ package com.doraeffectz.editor.ui.editor
 
 import com.doraeffectz.editor.ui.theme.DoraeffectzAccents
 import com.doraeffectz.editor.ui.theme.LocalDoraeffectzColors
+import com.doraeffectz.editor.ui.theme.Motion
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.animateFloatAsState
@@ -203,8 +202,14 @@ fun AudioMixerPanel(
 
         AnimatedVisibility(
             visible = AUDIO_ROUTING_RENDERER_AVAILABLE && selectedTrack != null,
-            enter = slideInVertically { it / 3 } + fadeIn(),
-            exit = slideOutVertically { it / 3 } + fadeOut()
+            enter = slideInVertically(
+                animationSpec = tween(Motion.DurationStandard, easing = Motion.DecelerateEasing),
+                initialOffsetY = { it }
+            ),
+            exit = slideOutVertically(
+                animationSpec = tween(Motion.DurationFast, easing = Motion.AccelerateEasing),
+                targetOffsetY = { it }
+            )
         ) {
             selectedTrack?.let { track ->
                 Spacer(modifier = Modifier.height(12.dp))

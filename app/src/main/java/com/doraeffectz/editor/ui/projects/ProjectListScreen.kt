@@ -4,12 +4,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
@@ -26,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -54,12 +58,12 @@ import com.doraeffectz.editor.engine.IncomingDocumentImportStatus
 import com.doraeffectz.editor.engine.IncomingDocumentItem
 import com.doraeffectz.editor.engine.IncomingMediaItem
 import com.doraeffectz.editor.engine.TimelineImportEngine
-import com.doraeffectz.editor.model.ExportConfig
 import com.doraeffectz.editor.model.Project
 import com.doraeffectz.editor.model.ProjectFilterMode
 import com.doraeffectz.editor.model.SortMode
 import com.doraeffectz.editor.model.TimelineTimebase
 import com.doraeffectz.editor.ui.DoraeffectzTestTags
+import com.doraeffectz.editor.ui.editor.BottomSheetSlot
 import com.doraeffectz.editor.ui.editor.PremiumSnackbarHost
 import com.doraeffectz.editor.ui.editor.ToastSeverity
 import com.doraeffectz.editor.ui.editor.inferSeverity
@@ -74,6 +78,7 @@ import com.doraeffectz.editor.ui.theme.DoraeffectzStatusTag
 import com.doraeffectz.editor.ui.theme.DoraeffectzSectionHeader
 import com.doraeffectz.editor.ui.theme.DoraeffectzSecondaryButton
 import com.doraeffectz.editor.ui.theme.LocalDoraeffectzColors
+import com.doraeffectz.editor.ui.theme.Motion
 import com.doraeffectz.editor.ui.theme.Radius
 import com.doraeffectz.editor.ui.theme.Spacing
 import java.util.Locale
@@ -108,7 +113,6 @@ fun ProjectListScreen(
     val crashReportSaving by viewModel.crashReportSaving.collectAsStateWithLifecycle()
     val actionsEnabled = operationState == null
     val currentLocale = LocalConfiguration.current.locales[0]
-    val hasAnyProjects = projectTotalCount > 0
     var showTemplateSheet by remember { mutableStateOf(false) }
     val templateImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -357,7 +361,7 @@ fun ProjectListScreen(
                     trailing = {
                         DoraeffectzMetricPill(
                             text = sortLabel,
-                            accent = DoraeffectzAccents.Sapphire,
+                            accent = DoraeffectzAccents.Pink,
                             icon = Icons.Default.FilterList
                         )
                     }
@@ -395,16 +399,6 @@ fun ProjectListScreen(
                             onDelete = { viewModel.deleteProject(project) },
                             onDuplicate = { viewModel.duplicateProject(project) }
                         )
-                    }
-
-                    if (!hasActiveSearch && !hasActiveFilter) {
-                        item(key = "__templates_launcher") {
-                            ProjectTemplateLibraryRow(
-                                templateCount = projectTemplates.size,
-                                enabled = actionsEnabled,
-                                onClick = { showTemplateSheet = true },
-                            )
-                        }
                     }
 
                     if (trashed.isNotEmpty()) {
@@ -522,17 +516,32 @@ fun ProjectListScreen(
             }
         }
 
-        // Template picker
-        if (showTemplateSheet) {
-            val untitledProjectName = stringResource(R.string.project_untitled)
+        // New-project / saved-template sheet. One scrim fade and one full-height
+        // slide keep the motion physical instead of jerky.
+        AnimatedVisibility(
+            visible = showTemplateSheet,
+            enter = fadeIn(tween(Motion.DurationMedium, easing = Motion.DecelerateEasing)),
+            exit = fadeOut(tween(Motion.DurationStandard, easing = Motion.AccelerateEasing))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.62f))
+                    .pointerInput(Unit) {
+                        detectTapGestures(onTap = { showTemplateSheet = false })
+                    }
+            )
+        }
+        BottomSheetSlot(
+            visible = showTemplateSheet,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
             ProjectTemplateSheet(
-                onTemplateSelected = { template, templateName ->
+                onCreateProject = { projectName, aspectRatio ->
                     showTemplateSheet = false
                     viewModel.createProject(
-                        name = if (template.id == "blank") untitledProjectName else templateName,
-                        aspectRatio = template.aspectRatio,
-                        templateId = template.id,
-                        trackTypes = template.tracks
+                        name = projectName,
+                        aspectRatio = aspectRatio
                     ) { id -> onProjectSelected(id) }
                 },
                 onUserTemplateSelected = { userTemplate ->
@@ -545,8 +554,7 @@ fun ProjectListScreen(
                 onImportTemplate = importTemplate,
                 onDeleteUserTemplate = viewModel::deleteUserTemplate,
                 userTemplates = userTemplates,
-                onDismiss = { showTemplateSheet = false },
-                modifier = Modifier.align(Alignment.BottomCenter)
+                onDismiss = { showTemplateSheet = false }
             )
         }
 
@@ -714,15 +722,14 @@ private fun ProjectHomeHero(
     val maximumHeight = (LocalConfiguration.current.screenHeightDp * 0.62f)
         .coerceAtLeast(320f)
         .dp
-    val headerColor = if (colors.highContrast) colors.background else colors.backgroundMid
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = maximumHeight)
             .verticalScroll(rememberScrollState())
-            .background(headerColor)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg)
+            .background(colors.background)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -730,7 +737,7 @@ private fun ProjectHomeHero(
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(34.dp)
                     .clip(RoundedCornerShape(Radius.md))
                     .background(colors.accent),
                 contentAlignment = Alignment.Center
@@ -739,15 +746,15 @@ private fun ProjectHomeHero(
                     imageVector = Icons.Default.AutoAwesome,
                     contentDescription = null,
                     tint = colors.onAccent,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
-            Spacer(Modifier.width(Spacing.md))
+            Spacer(Modifier.width(Spacing.sm))
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = stringResource(R.string.projects_app_title),
                     color = colors.text,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
@@ -766,35 +773,21 @@ private fun ProjectHomeHero(
             )
         }
 
-        HorizontalDivider(color = LocalDoraeffectzColors.current.cardStroke)
+        HorizontalDivider(color = colors.cardStroke)
 
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(
                 text = stringResource(R.string.projects_ready_title),
-                color = LocalDoraeffectzColors.current.text,
+                color = colors.text,
                 style = MaterialTheme.typography.displayLarge,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = stringResource(R.string.projects_ready_body),
-                color = LocalDoraeffectzColors.current.subtext,
+                color = colors.subtext,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.widthIn(max = 520.dp)
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                DoraeffectzStatusTag(
-                    text = stringResource(R.string.projects_chip_effects),
-                    accent = DoraeffectzAccents.Pink
-                )
-                DoraeffectzStatusTag(
-                    text = stringResource(R.string.projects_chip_export),
-                    accent = DoraeffectzAccents.Sky
-                )
-                DoraeffectzStatusTag(
-                    text = stringResource(R.string.projects_chip_ai),
-                    accent = DoraeffectzAccents.Mauve
-                )
-            }
         }
 
         ProjectActionRow(
@@ -859,11 +852,11 @@ private fun ProjectHomeHero(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(Radius.lg),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = LocalDoraeffectzColors.current.panelRaised.copy(alpha = 0.92f),
-                    unfocusedContainerColor = LocalDoraeffectzColors.current.panelRaised.copy(alpha = 0.82f),
-                    focusedBorderColor = DoraeffectzAccents.Mauve.copy(alpha = 0.55f),
+                    focusedContainerColor = LocalDoraeffectzColors.current.panelRaised,
+                    unfocusedContainerColor = LocalDoraeffectzColors.current.panelRaised,
+                    focusedBorderColor = LocalDoraeffectzColors.current.accent.copy(alpha = 0.65f),
                     unfocusedBorderColor = LocalDoraeffectzColors.current.cardStroke,
-                    cursorColor = DoraeffectzAccents.Rosewater,
+                    cursorColor = LocalDoraeffectzColors.current.accent,
                     focusedTextColor = LocalDoraeffectzColors.current.text,
                     unfocusedTextColor = LocalDoraeffectzColors.current.text,
                     focusedPlaceholderColor = LocalDoraeffectzColors.current.overlayStrong,
@@ -880,7 +873,7 @@ private fun ProjectHomeHero(
                         onClick = { onSortModeChanged(mode) },
                         text = mode.localizedLabel(),
                         selected = sortMode == mode,
-                        accent = DoraeffectzAccents.Rosewater,
+                        accent = DoraeffectzAccents.Pink,
                         icon = if (sortMode == mode) Icons.Default.Check else null
                     )
                 }
@@ -888,147 +881,6 @@ private fun ProjectHomeHero(
         }
 
         HorizontalDivider(color = LocalDoraeffectzColors.current.cardStroke.copy(alpha = 0.82f))
-    }
-}
-
-@Composable
-private fun ProjectHomeReadinessRow(
-    projectCount: Int,
-    savedTemplateCount: Int,
-    modifier: Modifier = Modifier
-) {
-    val exportDefaults = remember { ExportConfig() }
-    val mediaHealthValue = if (projectCount == 0) {
-        stringResource(R.string.projects_media_health_ready_value)
-    } else {
-        pluralStringResource(
-            R.plurals.projects_media_health_projects_value,
-            projectCount,
-            projectCount
-        )
-    }
-    BoxWithConstraints(modifier = modifier) {
-        val stackCards = maxWidth < 520.dp
-        val arrangement = Arrangement.spacedBy(Spacing.sm)
-        if (stackCards) {
-            Column(verticalArrangement = arrangement) {
-                ProjectReadinessCard(
-                    title = stringResource(R.string.projects_media_health_title),
-                    value = mediaHealthValue,
-                    body = stringResource(R.string.projects_media_health_body),
-                    icon = Icons.Default.Verified,
-                    accent = DoraeffectzAccents.Green,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                ProjectReadinessCard(
-                    title = stringResource(R.string.projects_render_ready_title),
-                    value = stringResource(
-                        R.string.projects_render_ready_value,
-                        exportDefaults.codec.label,
-                        exportDefaults.resolution.label,
-                        exportDefaults.frameRate
-                    ),
-                    body = stringResource(R.string.projects_render_ready_body, projectTemplates.size + savedTemplateCount),
-                    icon = Icons.Default.Speed,
-                    accent = DoraeffectzAccents.Mauve,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        } else {
-            Row(horizontalArrangement = arrangement) {
-                ProjectReadinessCard(
-                    title = stringResource(R.string.projects_media_health_title),
-                    value = mediaHealthValue,
-                    body = stringResource(R.string.projects_media_health_body),
-                    icon = Icons.Default.Verified,
-                    accent = DoraeffectzAccents.Green,
-                    modifier = Modifier.weight(1f)
-                )
-                ProjectReadinessCard(
-                    title = stringResource(R.string.projects_render_ready_title),
-                    value = stringResource(
-                        R.string.projects_render_ready_value,
-                        exportDefaults.codec.label,
-                        exportDefaults.resolution.label,
-                        exportDefaults.frameRate
-                    ),
-                    body = stringResource(R.string.projects_render_ready_body, projectTemplates.size + savedTemplateCount),
-                    icon = Icons.Default.Speed,
-                    accent = DoraeffectzAccents.Mauve,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProjectReadinessCard(
-    title: String,
-    value: String,
-    body: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    accent: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier
-) {
-    val colors = LocalDoraeffectzColors.current
-    Surface(
-        modifier = modifier.semantics {
-            contentDescription = "$title. $value. $body"
-        },
-        color = colors.panel.copy(alpha = 0.92f),
-        shape = RoundedCornerShape(Radius.lg),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (colors.highContrast) colors.cardStrokeStrong else colors.cardStroke.copy(alpha = 0.88f)
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(Spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                color = accent.copy(alpha = 0.13f),
-                shape = RoundedCornerShape(Radius.md),
-                border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.28f))
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier
-                        .padding(10.dp)
-                        .size(22.dp)
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = title,
-                    color = colors.text,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = value,
-                    color = accent,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = body,
-                    color = colors.subtext,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
     }
 }
 
@@ -1107,7 +959,7 @@ private fun ProjectFilterChipsRow(
                 onClick = { onFilterModeChanged(mode) },
                 text = mode.localizedLabel(),
                 selected = filterMode == mode,
-                accent = DoraeffectzAccents.Mauve,
+                accent = DoraeffectzAccents.Pink,
                 icon = if (filterMode == mode) Icons.Default.Check else null
             )
         }
@@ -1134,66 +986,57 @@ private fun ProjectEmptyState(
     val colors = LocalDoraeffectzColors.current
     val iconTint = if (isConstrainedEmpty) DoraeffectzAccents.Sapphire else DoraeffectzAccents.Rosewater
     val title = projectEmptyStateTitle(
-        isConstrainedEmpty = isConstrainedEmpty,
         hasActiveSearch = hasActiveSearch,
         hasActiveFilter = hasActiveFilter,
         filterLabel = filterMode.localizedLabel()
     )
     val body = projectEmptyStateBody(
-        isConstrainedEmpty = isConstrainedEmpty,
         hasActiveSearch = hasActiveSearch,
         hasActiveFilter = hasActiveFilter
     )
-    val templatesDescription = stringResource(
-        R.string.projects_templates_count,
-        projectTemplates.size
-    )
 
     if (!isConstrainedEmpty) {
-        Column(
+        Surface(
+            color = colors.panel,
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                .padding(bottom = Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+            shape = RoundedCornerShape(Radius.lg),
+            border = androidx.compose.foundation.BorderStroke(1.dp, colors.cardStroke)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = actionsEnabled, role = Role.Button, onClick = onCreateProject)
-                    .semantics { contentDescription = templatesDescription }
-                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                modifier = Modifier.padding(Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(R.string.template_built_in_section),
-                    color = colors.text,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = projectTemplates.size.toString(),
-                    color = DoraeffectzAccents.Sapphire,
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-            projectTemplates.chunked(3).forEach { rowTemplates ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(Radius.md))
+                        .background(colors.panelRaised),
+                    contentAlignment = Alignment.Center
                 ) {
-                    rowTemplates.forEach { template ->
-                        ProjectTemplateShortcut(
-                            template = template,
-                            enabled = actionsEnabled,
-                            onClick = onCreateProject,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    repeat(3 - rowTemplates.size) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
+                    Icon(
+                        imageVector = Icons.Default.Movie,
+                        contentDescription = null,
+                        tint = colors.subtextStrong,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.projects_no_projects_yet),
+                        color = colors.text,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = stringResource(R.string.projects_empty_state_body),
+                        color = colors.subtext,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
         }
@@ -1243,12 +1086,10 @@ private fun ProjectEmptyState(
 
 @Composable
 private fun projectEmptyStateTitle(
-    isConstrainedEmpty: Boolean,
     hasActiveSearch: Boolean,
     hasActiveFilter: Boolean,
     filterLabel: String
 ): String = when {
-    !isConstrainedEmpty -> stringResource(R.string.projects_ready_title)
     hasActiveSearch && hasActiveFilter -> stringResource(R.string.projects_no_matching)
     hasActiveFilter -> stringResource(R.string.projects_no_filter_results, filterLabel)
     else -> stringResource(R.string.projects_no_matching)
@@ -1256,114 +1097,12 @@ private fun projectEmptyStateTitle(
 
 @Composable
 private fun projectEmptyStateBody(
-    isConstrainedEmpty: Boolean,
     hasActiveSearch: Boolean,
     hasActiveFilter: Boolean
 ): String = when {
-    !isConstrainedEmpty -> stringResource(R.string.projects_ready_body)
     hasActiveSearch && hasActiveFilter -> stringResource(R.string.projects_try_different_view)
     hasActiveFilter -> stringResource(R.string.projects_filter_empty_body)
     else -> stringResource(R.string.projects_try_different_search)
-}
-
-@Composable
-private fun ProjectTemplateShortcut(
-    template: ProjectTemplateUI,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val name = stringResource(template.nameResId)
-    Column(
-        modifier = modifier
-            .height(88.dp)
-            .background(
-                color = template.accentColor.copy(alpha = 0.09f),
-                shape = RoundedCornerShape(Radius.md)
-            )
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = name }
-            .padding(Spacing.md),
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        Icon(
-            imageVector = template.icon,
-            contentDescription = null,
-            tint = template.accentColor,
-            modifier = Modifier.size(22.dp)
-        )
-        Text(
-            text = name,
-            color = LocalDoraeffectzColors.current.text,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun ProjectTemplateLibraryRow(
-    templateCount: Int,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = LocalDoraeffectzColors.current
-    val description = stringResource(R.string.projects_templates_count, templateCount)
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 72.dp)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description }
-            .testTag(DoraeffectzTestTags.PROJECTS_TEMPLATES),
-        color = Color.Transparent,
-        shape = RoundedCornerShape(0.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(
-                        color = DoraeffectzAccents.Sapphire.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(Radius.md),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.AutoAwesomeMosaic,
-                    contentDescription = null,
-                    tint = DoraeffectzAccents.Sapphire,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.template_built_in_section),
-                    color = colors.text,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = description,
-                    color = colors.subtext,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = colors.subtextStrong,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
 }
 
 @Composable
@@ -1502,12 +1241,12 @@ private fun ProjectCard(
                 .semantics {
                     contentDescription = projectCardDescription
                 },
-            colors = CardDefaults.cardColors(containerColor = LocalDoraeffectzColors.current.background),
-            shape = RoundedCornerShape(0.dp)
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            shape = RoundedCornerShape(Radius.md)
         ) {
             BoxWithConstraints(
                 modifier = Modifier
-                    .padding(vertical = 10.dp)
+                    .padding(vertical = Spacing.sm)
             ) {
                 val compactCard = maxWidth < 390.dp
                 val thumbnailWidth = if (compactCard) 112.dp else 156.dp
@@ -1538,11 +1277,11 @@ private fun ProjectCard(
                             overflow = TextOverflow.Ellipsis
                         )
 
-                        Row(
+                        FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Text(projectDuration, color = DoraeffectzAccents.Peach, style = MaterialTheme.typography.labelMedium)
+                            Text(project.aspectRatio.label, color = DoraeffectzAccents.Peach, style = MaterialTheme.typography.labelMedium)
                             VerticalDivider(
                                 modifier = Modifier.height(14.dp),
                                 color = LocalDoraeffectzColors.current.cardStrokeStrong
@@ -1632,6 +1371,7 @@ private fun ProjectCard(
                     }
                 }
             }
+            HorizontalDivider(color = LocalDoraeffectzColors.current.cardStroke)
         }
     }
 
@@ -1746,12 +1486,15 @@ private fun ProjectThumbnail(
     height: androidx.compose.ui.unit.Dp = 92.dp
 ) {
     val context = LocalContext.current
+    val colors = LocalDoraeffectzColors.current
+    val thumbnailShape = RoundedCornerShape(Radius.md)
 
     Box(
         modifier = Modifier
             .size(width, height)
-            .clip(RoundedCornerShape(Radius.lg))
-            .background(LocalDoraeffectzColors.current.panelHighest)
+            .clip(thumbnailShape)
+            .background(colors.panelHighest)
+            .border(1.dp, colors.cardStroke, thumbnailShape)
     ) {
         if (project.thumbnailUri != null) {
             AsyncImage(
@@ -1767,28 +1510,25 @@ private fun ProjectThumbnail(
             Icon(
                 imageVector = Icons.Default.Movie,
                 contentDescription = stringResource(R.string.cd_movie_placeholder),
-                tint = DoraeffectzAccents.Mauve,
+                tint = colors.accent,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(28.dp)
+                    .size(24.dp)
             )
         }
 
         Surface(
-            color = LocalDoraeffectzColors.current.background.copy(alpha = 0.78f),
-            shape = RoundedCornerShape(Radius.sm),
+            color = colors.background.copy(alpha = 0.82f),
+            shape = RoundedCornerShape(Radius.xs),
             modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(8.dp)
+                .align(Alignment.BottomEnd)
+                .padding(6.dp)
         ) {
             Text(
-                text = project.aspectRatio.label,
-                color = LocalDoraeffectzColors.current.text,
+                text = formatDuration(project.durationMs),
+                color = colors.text,
                 style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.padding(
-                    horizontal = 8.dp,
-                    vertical = 4.dp
-                )
+                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
             )
         }
     }

@@ -95,7 +95,6 @@ class LargeTextLayoutTest {
                 requiredActionTags = listOf(DoraeffectzTestTags.MEDIA_MANAGER_CLOSE),
             )
             compose.onNodeWithTag(DoraeffectzTestTags.MEDIA_MANAGER_CLOSE)
-                .performScrollTo()
                 .performClick()
             compose.waitUntilNoNodesExist(DoraeffectzTestTags.MEDIA_MANAGER_PANEL)
 
@@ -106,7 +105,6 @@ class LargeTextLayoutTest {
                 requiredActionTags = listOf(DoraeffectzTestTags.BATCH_EXPORT_CLOSE),
             )
             compose.onNodeWithTag(DoraeffectzTestTags.BATCH_EXPORT_CLOSE)
-                .performScrollTo()
                 .performClick()
             compose.waitUntilNoNodesExist(DoraeffectzTestTags.BATCH_EXPORT_PANEL)
 
@@ -134,10 +132,8 @@ class LargeTextLayoutTest {
             .assertIsDisplayed()
             .performClick()
         compose.waitUntilAtLeastOneExists(DoraeffectzTestTags.TEMPLATE_SHEET)
-        compose.onNodeWithTag(DoraeffectzTestTags.TEMPLATE_GRID)
-            .performScrollTo()
-            .performScrollToNode(hasTestTag(DoraeffectzTestTags.TEMPLATE_BLANK))
         compose.onNodeWithTag(DoraeffectzTestTags.TEMPLATE_BLANK)
+            .performScrollTo()
             .assertIsDisplayed()
             .performClick()
         compose.waitUntilAtLeastOneExists(DoraeffectzTestTags.EDITOR_SCREEN)

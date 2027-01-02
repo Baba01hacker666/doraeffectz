@@ -69,7 +69,7 @@ jobs:
       - name: Run native gates, JVM unit and contract tests
         run: |
           ./gradlew :app:generateNativeSbom :app:verifyResolvedAdvisoryFloors :app:testQaUnitTest \
-            --dependency-verification=off --no-daemon --max-workers=1 \
+            --dependency-verification=off --no-daemon --max-workers=3 \
             '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' \
             '-Dkotlin.daemon.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m'
 

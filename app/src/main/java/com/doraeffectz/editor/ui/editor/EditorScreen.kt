@@ -25,10 +25,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
@@ -141,6 +145,15 @@ fun EditorScreen(
             viewModel.onLutFileSelected(uri)
         } else {
             viewModel.onLutPickerDismissed()
+        }
+    }
+    // Audio tab / radial "add audio" — audio-only system picker, imported
+    // straight onto an audio track instead of opening the generic Add Media sheet.
+    val audioPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importAudioAndAddToTrack(uri)
         }
     }
     var pendingRelinkUri by remember { mutableStateOf<Uri?>(null) }
@@ -627,7 +640,7 @@ fun EditorScreen(
         val editorOnAction: (String) -> Unit = { actionId ->
             when (actionId) {
                 "edit" -> viewModel.showMediaPicker()
-                "audio_add" -> viewModel.showMediaPicker()
+                "audio_add" -> audioPickerLauncher.launch(arrayOf("audio/*", "application/ogg"))
                 "audio_tool" -> viewModel.showAudioPanel()
                 "speed" -> viewModel.showSpeedCurveEditor()
                 "transform" -> viewModel.showTransformPanel()
@@ -765,11 +778,15 @@ fun EditorScreen(
                 )
             }
 
-            val hasClips = state.tracks.any { it.clips.isNotEmpty() }
             if (!isImmersivePreview) {
-                // Compact creator bar: project identity, persistence state, history, and export.
+                // Compact creator bar: project identity, undo, overflow, and export.
                 EditorTopBar(
                     projectName = state.project.name,
+                    metaText = stringResource(
+                        R.string.editor_meta_pair,
+                        state.project.aspectRatio.label,
+                        formatTimecode(state.totalDurationMs),
+                    ),
                     onRename = viewModel::renameProject,
                     onBack = onBack,
                     onUndo = viewModel::undo,
@@ -794,85 +811,14 @@ fun EditorScreen(
                     onOpenSnapshots = viewModel::showSnapshotHistory,
                     onApplyCutList = { viewModel.applyCutList(it) },
                 )
-
-                // Empty project onboarding hint
-                if (!hasClips && !hasOpenPanel) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .fillMaxHeight()
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Icon(
-                                Icons.Default.VideoLibrary,
-                                contentDescription = null,
-                                tint = DoraeffectzAccents.Sky,
-                                modifier = Modifier.size(28.dp)
-                            )
-                            Spacer(Modifier.height(Spacing.sm))
-                            Text(
-                                stringResource(R.string.editor_empty_title),
-                                color = semanticColors.text,
-                                style = MaterialTheme.typography.titleLarge
-                            )
-                            Spacer(Modifier.height(Spacing.xs))
-                            Text(
-                                stringResource(R.string.editor_empty_body),
-                                color = semanticColors.subtext,
-                                style = MaterialTheme.typography.bodySmall,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.height(Spacing.lg))
-                            val emptyAddMediaLabel = stringResource(R.string.editor_add_media)
-                            Row(
-                                modifier = Modifier
-                                    .widthIn(min = 180.dp)
-                                    .height(TouchTarget.minimum)
-                                    .clip(RoundedCornerShape(Radius.md))
-                                    .background(DoraeffectzAccents.Sky)
-                                    .clickable(onClick = viewModel::showMediaPicker)
-                                    .testTag(DoraeffectzTestTags.EDITOR_EMPTY_ADD_MEDIA)
-                                    .semantics { contentDescription = emptyAddMediaLabel },
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = null,
-                                    tint = semanticColors.background,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(Spacing.sm))
-                                Text(
-                                    text = emptyAddMediaLabel,
-                                    color = semanticColors.background,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
             }
 
             // Preview panel with long-press radial menu. The preview is the
             // ONLY flexible element in this column: it absorbs whatever the
             // wrap-content timeline and tool rail leave over, so the rail
-            // always hugs the bottom edge with no dead panel space.
-            if (hasClips || hasOpenPanel || isImmersivePreview) Box(
+            // always hugs the bottom edge with no dead panel space. The stage
+            // is always mounted so the empty-canvas state lives inside it.
+            Box(
                 modifier = editorPreviewModifier(
                     immersivePreview = isImmersivePreview,
                     previewMinHeight = previewMinHeight,
@@ -896,10 +842,13 @@ fun EditorScreen(
                     isPlaybackRequested = state.isPlaybackRequested,
                     isLooping = state.isLooping,
                     aspectRatio = state.project.aspectRatio,
+                    resolution = state.project.resolution,
                     frameRate = state.project.frameRate,
                     onTogglePlayback = viewModel::togglePlayback,
                     onToggleLoop = viewModel::toggleLoop,
                     onSeek = viewModel::seekTo,
+                    onAddAudio = { audioPickerLauncher.launch(arrayOf("audio/*", "application/ogg")) },
+                    onAddMedia = viewModel::showMediaPicker,
                     selectedClipId = state.selectedClipId,
                     currentTimelineClip = previewClipAtPlayhead,
                     nextTimelineClip = nextPreviewClip,
@@ -993,7 +942,7 @@ fun EditorScreen(
                                 "open_compound" -> selectedClip?.id?.let { viewModel.openCompoundClip(it) }
                                 "add_media" -> viewModel.showMediaPicker()
                                 "add_text" -> viewModel.showTextEditor()
-                                "add_audio" -> viewModel.showMediaPicker()
+                                "add_audio" -> audioPickerLauncher.launch(arrayOf("audio/*", "application/ogg"))
                                 "record" -> viewModel.showVoiceoverPanel()
                                 "snapshot" -> viewModel.createSnapshot()
                                 "split" -> viewModel.splitClipAtPlayhead()
@@ -1338,6 +1287,7 @@ fun EditorScreen(
 @Composable
 private fun EditorTopBar(
     projectName: String,
+    metaText: String,
     onRename: (String) -> Unit,
     onBack: () -> Unit,
     onUndo: () -> Unit,
@@ -1563,451 +1513,407 @@ private fun EditorTopBar(
         )
     }
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val layoutMode = LocalLayoutMode.current
-        val isCompactBar = when (layoutMode) {
-            LayoutMode.ONE_HANDED -> true
-            LayoutMode.DESKTOP -> maxWidth < 600.dp
-            LayoutMode.PHONE -> maxWidth < 430.dp
-        }
-        val toolbarTouchTarget = if (layoutMode == LayoutMode.DESKTOP) 68.dp else {
-            TouchTarget.minimum
-        }
-        val toolbarHeight = if (layoutMode == LayoutMode.DESKTOP) 68.dp else if (isCompactBar) {
-            64.dp
-        } else {
-            68.dp
-        }
+    val modeLabel = if (editorMode == EditorMode.PRO) {
+        stringResource(R.string.settings_mode_pro)
+    } else {
+        stringResource(R.string.settings_mode_easy)
+    }
+    val modeChipDescription = stringResource(R.string.editor_mode_chip_cd, modeLabel)
+    val saveAccent = when {
+        editConfidenceStatus.saveIndicator == SaveIndicatorState.ERROR -> DoraeffectzAccents.Red
+        editConfidenceStatus.saveIndicator == SaveIndicatorState.SAVING -> DoraeffectzAccents.Sapphire
+        editConfidenceStatus.isDirty -> DoraeffectzAccents.Peach
+        else -> DoraeffectzAccents.Green
+    }
+    val backLabel = stringResource(R.string.back)
+    val exportLabel = stringResource(R.string.editor_export)
+    val fontScale = LocalDensity.current.fontScale
+    val compactExport = fontScale >= 1.6f && LocalConfiguration.current.screenWidthDp < 480
+    val hideInlineUndo = fontScale >= 1.6f
 
-        Surface(
-            color = semanticColors.background,
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(semanticColors.background)
+    ) {
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(toolbarHeight)
+                .heightIn(min = 54.dp)
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(semanticColors.background)
-        ) {
-            Row(
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = if (isCompactBar) 8.dp else 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(Radius.md))
+                    .clickable(role = Role.Button, onClick = onBack)
+                    .testTag(DoraeffectzTestTags.EDITOR_BACK)
+                    .semantics { contentDescription = backLabel },
+                contentAlignment = Alignment.Center
             ) {
-                Surface(
-                    color = Color.Transparent,
-                    shape = RoundedCornerShape(Radius.md)
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = null,
+                    tint = semanticColors.text,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 4.dp, end = 4.dp)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(Radius.sm))
+                    .clickable(role = Role.Button, onClick = onToggleEditorMode)
+                    .semantics { contentDescription = modeChipDescription }
+                    .padding(vertical = 4.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = projectName,
+                    color = semanticColors.text,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 17.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    IconButton(
-                        onClick = onBack,
+                    Box(
                         modifier = Modifier
-                            .size(if (layoutMode == LayoutMode.DESKTOP) 68.dp else if (isCompactBar) 60.dp else 68.dp)
-                            .testTag(DoraeffectzTestTags.EDITOR_BACK)
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                            tint = semanticColors.text,
-                            modifier = Modifier.size(if (isCompactBar) 18.dp else 20.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(if (isCompactBar) 8.dp else 10.dp))
-
-                val modeLabel = if (editorMode == EditorMode.PRO) {
-                    stringResource(R.string.settings_mode_pro)
-                } else {
-                    stringResource(R.string.settings_mode_easy)
-                }
-                val modeChipDescription = stringResource(R.string.editor_mode_chip_cd, modeLabel)
-                val saveLabel = when {
-                    editConfidenceStatus.saveIndicator == SaveIndicatorState.ERROR ->
-                        stringResource(R.string.autosave_failed)
-                    editConfidenceStatus.saveIndicator == SaveIndicatorState.SAVING ->
-                        stringResource(R.string.autosave_saving)
-                    editConfidenceStatus.isDirty -> stringResource(R.string.autosave_unsaved)
-                    editConfidenceStatus.saveIndicator == SaveIndicatorState.SAVED ->
-                        stringResource(R.string.autosave_saved)
-                    else -> stringResource(R.string.edit_confidence_autosave_ready)
-                }
-                val saveAccent = when {
-                    editConfidenceStatus.saveIndicator == SaveIndicatorState.ERROR -> DoraeffectzAccents.Red
-                    editConfidenceStatus.saveIndicator == SaveIndicatorState.SAVING -> DoraeffectzAccents.Sapphire
-                    editConfidenceStatus.isDirty -> DoraeffectzAccents.Peach
-                    else -> DoraeffectzAccents.Green
-                }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .then(
-                            if (layoutMode == LayoutMode.DESKTOP && isCompactBar) {
-                                Modifier
-                            } else {
-                                Modifier
-                                    .clickable(onClick = onToggleEditorMode)
-                                    .semantics { contentDescription = modeChipDescription }
-                            }
-                        ),
-                    verticalArrangement = Arrangement.Center,
-                ) {
+                            .size(5.dp)
+                            .clip(RoundedCornerShape(Radius.xs))
+                            .background(saveAccent)
+                    )
                     Text(
-                        text = projectName,
-                        color = semanticColors.text,
-                        style = MaterialTheme.typography.titleMedium.copy(lineHeight = 18.sp),
+                        text = metaText,
+                        color = semanticColors.overlayStrong,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.5.sp,
+                        letterSpacing = 0.5.sp,
+                        lineHeight = 13.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = when {
-                                editConfidenceStatus.saveNeedsAttention -> Icons.Default.Warning
-                                editConfidenceStatus.isDirty -> Icons.Default.Edit
-                                else -> Icons.Default.CheckCircle
-                            },
-                            contentDescription = null,
-                            tint = saveAccent,
-                            modifier = Modifier.size(12.dp),
-                        )
-                        Text(
-                            text = "$saveLabel  •  $modeLabel",
-                            color = saveAccent,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
+            }
 
-                if (!isCompactBar) {
-                    Surface(
-                        color = Color.Transparent,
-                        shape = RoundedCornerShape(Radius.md)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = onUndo,
-                                enabled = canUndo,
-                                modifier = Modifier
-                                    .size(toolbarTouchTarget)
-                                    .testTag(DoraeffectzTestTags.EDITOR_UNDO)
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.Undo,
-                                    contentDescription = stringResource(R.string.editor_undo),
-                                    tint = if (canUndo) semanticColors.text else semanticColors.surfaceHigh,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            IconButton(
-                                onClick = onRedo,
-                                enabled = canRedo,
-                                modifier = Modifier
-                                    .size(toolbarTouchTarget)
-                                    .testTag(DoraeffectzTestTags.EDITOR_REDO)
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.Redo,
-                                    contentDescription = stringResource(R.string.editor_redo),
-                                    tint = if (canRedo) semanticColors.text else semanticColors.surfaceHigh,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(6.dp))
-
-                Box {
-                    Surface(
-                        color = Color.Transparent,
-                        shape = RoundedCornerShape(Radius.md)
-                    ) {
-                        IconButton(
-                            onClick = { showOverflow = true },
-                            modifier = Modifier
-                                .size(toolbarTouchTarget)
-                                .testTag(DoraeffectzTestTags.EDITOR_OVERFLOW)
-                        ) {
-                            Icon(
-                                Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.editor_more),
-                                tint = semanticColors.text,
-                                modifier = Modifier.size(if (isCompactBar) 18.dp else 20.dp)
-                            )
-                        }
-                    }
-                    DropdownMenu(
-                        expanded = showOverflow,
-                        onDismissRequest = { showOverflow = false },
-                        containerColor = semanticColors.panelHighest
-                    ) {
-                        if (isCompactBar) {
-                            DropdownMenuItem(
-                                text = { Text(modeChipDescription) },
-                                onClick = {
-                                    showOverflow = false
-                                    onToggleEditorMode()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Tune, contentDescription = null)
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.editor_undo)) },
-                                onClick = {
-                                    showOverflow = false
-                                    onUndo()
-                                },
-                                modifier = Modifier.testTag(DoraeffectzTestTags.EDITOR_OVERFLOW_UNDO),
-                                enabled = canUndo,
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.Undo,
-                                        contentDescription = null,
-                                    )
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.editor_redo)) },
-                                onClick = {
-                                    showOverflow = false
-                                    onRedo()
-                                },
-                                modifier = Modifier.testTag(DoraeffectzTestTags.EDITOR_OVERFLOW_REDO),
-                                enabled = canRedo,
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.Redo,
-                                        contentDescription = null,
-                                    )
-                                },
-                            )
-                        }
-                        if (selectedClipId != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.editor_delete), color = DoraeffectzAccents.Red) },
-                                onClick = {
-                                    showOverflow = false
-                                    onDelete()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Delete, contentDescription = null, tint = DoraeffectzAccents.Red)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.tool_duplicate)) },
-                                onClick = {
-                                    showOverflow = false
-                                    onDuplicateClip()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.tool_duplicate))
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.tool_split)) },
-                                onClick = {
-                                    showOverflow = false
-                                    onSplitClip()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.ContentCut, contentDescription = stringResource(R.string.tool_split))
-                                }
-                            )
-                        } else {
-                            if (isCompactBar) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.tool_search)) },
-                                    onClick = {
-                                        showOverflow = false
-                                        onSearch()
-                                    },
-                                    leadingIcon = {
-                                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.tool_search))
-                                    }
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.editor_add_media)) },
-                                onClick = {
-                                    showOverflow = false
-                                    onAddMedia()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.editor_add_media_cd))
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.editor_add_track)) },
-                                onClick = {
-                                    showOverflow = false
-                                    showAddTrackMenu = true
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.VideoLibrary, contentDescription = stringResource(R.string.editor_add_track_cd))
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.editor_rename_project)) },
-                                onClick = {
-                                    showOverflow = false
-                                    showRenameDialog = true
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.editor_rename_project_cd))
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.editor_save_as_template)) },
-                                onClick = {
-                                    showOverflow = false
-                                    showSaveTemplateDialog = true
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.SaveAs, contentDescription = stringResource(R.string.editor_save_as_template_cd))
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.scratchpad_menu_label)) },
-                                onClick = {
-                                    showOverflow = false
-                                    onOpenScratchpad()
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.Notes,
-                                        contentDescription = stringResource(R.string.scratchpad_menu_label)
-                                    )
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.v369_features_label)) },
-                                onClick = {
-                                    showOverflow = false
-                                    onOpenV369Features()
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Default.AutoAwesome,
-                                        contentDescription = stringResource(R.string.v369_features_label),
-                                        tint = DoraeffectzAccents.Mauve
-                                    )
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.cut_list_paste_title)) },
-                                onClick = {
-                                    showOverflow = false
-                                    showCutListDialog = true
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Default.ContentPaste,
-                                        contentDescription = stringResource(R.string.cut_list_paste_title)
-                                    )
-                                }
-                            )
-                        }
-                        if (editConfidenceStatus.hasUndoHistory) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.tool_version_history)) },
-                                onClick = {
-                                    showOverflow = false
-                                    onOpenHistory()
-                                },
-                                modifier = Modifier.testTag(DoraeffectzTestTags.EDITOR_VERSION_HISTORY),
-                                leadingIcon = {
-                                    Icon(Icons.Default.History, contentDescription = null, tint = DoraeffectzAccents.Mauve)
-                                },
-                            )
-                        }
-                        if (editConfidenceStatus.hasRestorePoints) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.panel_snapshot_history_title)) },
-                                onClick = {
-                                    showOverflow = false
-                                    onOpenSnapshots()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Restore, contentDescription = null, tint = DoraeffectzAccents.Green)
-                                },
-                            )
-                        }
-                    }
-                    DropdownMenu(
-                        expanded = showAddTrackMenu,
-                        onDismissRequest = { showAddTrackMenu = false },
-                        containerColor = semanticColors.panelHighest
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.editor_video_track)) },
-                            onClick = { showAddTrackMenu = false; onAddTrack(TrackType.VIDEO) },
-                            leadingIcon = { Icon(Icons.Default.Videocam, contentDescription = stringResource(R.string.editor_video_track_cd)) }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.editor_audio_track)) },
-                            onClick = { showAddTrackMenu = false; onAddTrack(TrackType.AUDIO) },
-                            leadingIcon = { Icon(Icons.Default.MusicNote, contentDescription = stringResource(R.string.editor_audio_track_cd)) }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.editor_overlay_track)) },
-                            onClick = { showAddTrackMenu = false; onAddTrack(TrackType.OVERLAY) },
-                            leadingIcon = { Icon(Icons.Default.Layers, contentDescription = stringResource(R.string.editor_overlay_track_cd)) }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.editor_text_track)) },
-                            onClick = { showAddTrackMenu = false; onAddTrack(TrackType.TEXT) },
-                            leadingIcon = { Icon(Icons.Default.TextFields, contentDescription = stringResource(R.string.editor_text_track_cd)) }
-                        )
-                    }
-                }
-
-                if (!isCompactBar) {
-                    IconButton(
-                        onClick = onSearch,
-                        modifier = Modifier.size(TouchTarget.minimum)
-                    ) {
-                        Icon(
-                            Icons.Default.Search,
-                            contentDescription = stringResource(R.string.tool_search),
-                            modifier = Modifier.size(19.dp),
-                            tint = semanticColors.subtextStrong
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(4.dp))
-                }
-
-                Button(
-                    onClick = onExport,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = DoraeffectzAccents.Sky,
-                        contentColor = semanticColors.background
-                    ),
-                    shape = RoundedCornerShape(Radius.md),
-                    contentPadding = PaddingValues(horizontal = if (isCompactBar) 12.dp else 14.dp, vertical = 0.dp),
+            if (!hideInlineUndo) {
+                Box(
                     modifier = Modifier
-                        .height(if (layoutMode == LayoutMode.DESKTOP) 68.dp else if (isCompactBar) 60.dp else TouchTarget.minimum)
-                        .testTag(DoraeffectzTestTags.EDITOR_EXPORT)
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(Radius.md))
+                        .clickable(
+                            enabled = canUndo,
+                            role = Role.Button,
+                            onClick = onUndo
+                        )
+                        .testTag(DoraeffectzTestTags.EDITOR_UNDO),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Default.Upload,
-                        contentDescription = null,
-                        modifier = Modifier.size(if (isCompactBar) 16.dp else 17.dp)
+                        Icons.AutoMirrored.Filled.Undo,
+                        contentDescription = stringResource(R.string.editor_undo),
+                        tint = if (canUndo) semanticColors.text else semanticColors.surfaceHigh,
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.editor_export), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+
+            Box {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(Radius.md))
+                        .clickable(role = Role.Button, onClick = { showOverflow = true })
+                        .testTag(DoraeffectzTestTags.EDITOR_OVERFLOW),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.MoreHoriz,
+                        contentDescription = stringResource(R.string.editor_more),
+                        tint = semanticColors.subtextStrong,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                DropdownMenu(
+                    expanded = showOverflow,
+                    onDismissRequest = { showOverflow = false },
+                    containerColor = semanticColors.panelHighest
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(modeChipDescription) },
+                        onClick = {
+                            showOverflow = false
+                            onToggleEditorMode()
+                        },
+                        leadingIcon = {
+                            Icon(Icons.Default.Tune, contentDescription = null)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.editor_undo)) },
+                        onClick = {
+                            showOverflow = false
+                            onUndo()
+                        },
+                        modifier = Modifier.testTag(DoraeffectzTestTags.EDITOR_OVERFLOW_UNDO),
+                        enabled = canUndo,
+                        leadingIcon = {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Undo,
+                                contentDescription = null,
+                            )
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.editor_redo)) },
+                        onClick = {
+                            showOverflow = false
+                            onRedo()
+                        },
+                        modifier = Modifier.testTag(DoraeffectzTestTags.EDITOR_OVERFLOW_REDO),
+                        enabled = canRedo,
+                        leadingIcon = {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Redo,
+                                contentDescription = null,
+                            )
+                        },
+                    )
+                    if (selectedClipId != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.editor_delete), color = DoraeffectzAccents.Red) },
+                            onClick = {
+                                showOverflow = false
+                                onDelete()
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.Delete, contentDescription = null, tint = DoraeffectzAccents.Red)
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.tool_duplicate)) },
+                            onClick = {
+                                showOverflow = false
+                                onDuplicateClip()
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.tool_duplicate))
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.tool_split)) },
+                            onClick = {
+                                showOverflow = false
+                                onSplitClip()
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.ContentCut, contentDescription = stringResource(R.string.tool_split))
+                            }
+                        )
+                    } else {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.tool_search)) },
+                            onClick = {
+                                showOverflow = false
+                                onSearch()
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.tool_search))
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.editor_add_media)) },
+                            onClick = {
+                                showOverflow = false
+                                onAddMedia()
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.editor_add_media_cd))
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.editor_add_track)) },
+                            onClick = {
+                                showOverflow = false
+                                showAddTrackMenu = true
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.VideoLibrary, contentDescription = stringResource(R.string.editor_add_track_cd))
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.editor_rename_project)) },
+                            onClick = {
+                                showOverflow = false
+                                showRenameDialog = true
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.editor_rename_project_cd))
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.editor_save_as_template)) },
+                            onClick = {
+                                showOverflow = false
+                                showSaveTemplateDialog = true
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.SaveAs, contentDescription = stringResource(R.string.editor_save_as_template_cd))
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.scratchpad_menu_label)) },
+                            onClick = {
+                                showOverflow = false
+                                onOpenScratchpad()
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.Notes,
+                                    contentDescription = stringResource(R.string.scratchpad_menu_label)
+                                )
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.v369_features_label)) },
+                            onClick = {
+                                showOverflow = false
+                                onOpenV369Features()
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.AutoAwesome,
+                                    contentDescription = stringResource(R.string.v369_features_label),
+                                    tint = DoraeffectzAccents.Mauve
+                                )
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.cut_list_paste_title)) },
+                            onClick = {
+                                showOverflow = false
+                                showCutListDialog = true
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.ContentPaste,
+                                    contentDescription = stringResource(R.string.cut_list_paste_title)
+                                )
+                            }
+                        )
+                    }
+                    if (editConfidenceStatus.hasUndoHistory) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.tool_version_history)) },
+                            onClick = {
+                                showOverflow = false
+                                onOpenHistory()
+                            },
+                            modifier = Modifier.testTag(DoraeffectzTestTags.EDITOR_VERSION_HISTORY),
+                            leadingIcon = {
+                                Icon(Icons.Default.History, contentDescription = null, tint = DoraeffectzAccents.Mauve)
+                            },
+                        )
+                    }
+                    if (editConfidenceStatus.hasRestorePoints) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.panel_snapshot_history_title)) },
+                            onClick = {
+                                showOverflow = false
+                                onOpenSnapshots()
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.Restore, contentDescription = null, tint = DoraeffectzAccents.Green)
+                            },
+                        )
+                    }
+                }
+                DropdownMenu(
+                    expanded = showAddTrackMenu,
+                    onDismissRequest = { showAddTrackMenu = false },
+                    containerColor = semanticColors.panelHighest
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.editor_video_track)) },
+                        onClick = { showAddTrackMenu = false; onAddTrack(TrackType.VIDEO) },
+                        leadingIcon = { Icon(Icons.Default.Videocam, contentDescription = stringResource(R.string.editor_video_track_cd)) }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.editor_audio_track)) },
+                        onClick = { showAddTrackMenu = false; onAddTrack(TrackType.AUDIO) },
+                        leadingIcon = { Icon(Icons.Default.MusicNote, contentDescription = stringResource(R.string.editor_audio_track_cd)) }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.editor_overlay_track)) },
+                        onClick = { showAddTrackMenu = false; onAddTrack(TrackType.OVERLAY) },
+                        leadingIcon = { Icon(Icons.Default.Layers, contentDescription = stringResource(R.string.editor_overlay_track_cd)) }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.editor_text_track)) },
+                        onClick = { showAddTrackMenu = false; onAddTrack(TrackType.TEXT) },
+                        leadingIcon = { Icon(Icons.Default.TextFields, contentDescription = stringResource(R.string.editor_text_track_cd)) }
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .then(if (compactExport) Modifier.widthIn(min = 48.dp) else Modifier)
+                    .clip(RoundedCornerShape(Radius.md))
+                    .clickable(role = Role.Button, onClick = onExport)
+                    .testTag(DoraeffectzTestTags.EDITOR_EXPORT)
+                    .semantics { contentDescription = exportLabel },
+                contentAlignment = Alignment.Center
+            ) {
+                if (compactExport) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(Radius.md))
+                            .background(semanticColors.text),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.FileDownload,
+                            contentDescription = null,
+                            tint = semanticColors.background,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 32.dp)
+                            .clip(RoundedCornerShape(Radius.md))
+                            .background(semanticColors.text)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = exportLabel,
+                            color = semanticColors.background,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(semanticColors.cardStroke)
+        )
     }
-}
 }

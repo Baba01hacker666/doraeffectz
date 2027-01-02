@@ -1,0 +1,1898 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doraeffectz — Cut Room UI preview</title>
+<style>
+  :root {
+    --ink: #0a0a0b;
+    --panel: #141416;
+    --panel-2: #1b1b1e;
+    --panel-3: #222226;
+    --line: #29292e;
+    --line-strong: #3b3b42;
+    --bone: #f2eee4;
+    --muted: #9b9ba5;
+    --dim: #696973;
+    --coral: #ff6a4d;
+    --amber: #f2b53c;
+    --mint: #79e6c4;
+    --blue: #7c9eff;
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+    --ease-in: cubic-bezier(.4, 0, 1, 1);
+    --mult: 1;
+    --sans: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+  }
+  html.slowmo { --mult: 3; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: #08080a;
+    color: var(--bone);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  svg { display: block; }
+
+  .layout {
+    width: min(1180px, 100%);
+    margin: 0 auto;
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    gap: 64px;
+    align-items: center;
+    padding: 40px 36px 56px;
+  }
+  .phone-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .notes-col { max-width: 560px; }
+
+  /* ---------- Review chrome (outside the app) ---------- */
+  .review-kicker {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin: 0 0 10px;
+  }
+  .review-title {
+    font-size: clamp(36px, 4.6vw, 56px);
+    line-height: .98;
+    letter-spacing: -.035em;
+    font-weight: 650;
+    margin: 0 0 18px;
+    text-wrap: balance;
+  }
+  .review-title em { font-style: normal; color: var(--coral); }
+  .review-lead {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.55;
+    margin: 0 0 26px;
+    max-width: 46ch;
+  }
+  .review-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+  .review-chip {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--bone);
+    padding: 9px 13px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    transition: border-color 160ms ease, background 160ms ease;
+  }
+  .review-chip:hover { border-color: var(--line-strong); background: var(--panel-2); }
+  .review-chip.active { border-color: var(--coral); color: var(--coral); background: #1a1110; }
+  .review-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 28px;
+    user-select: none;
+    cursor: pointer;
+  }
+  .review-toggle input { accent-color: var(--coral); width: 15px; height: 15px; }
+  .notes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .note {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 14px;
+    padding: 17px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .note-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--coral);
+    padding-top: 2px;
+  }
+  .note h3 {
+    margin: 0 0 5px;
+    font-size: 14px;
+    letter-spacing: -.01em;
+    font-weight: 600;
+  }
+  .note p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .note code {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #cfcfd6;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  /* ---------- Phone shell ---------- */
+  .phone-shell {
+    position: relative;
+    width: 402px;
+    height: 856px;
+    padding: 6px;
+    border-radius: 46px;
+    background: #1e1e21;
+    border: 1px solid #34343a;
+    box-shadow: 0 34px 80px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .03);
+  }
+  .phone {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 40px;
+    overflow: hidden;
+    background: var(--ink);
+    display: flex;
+    flex-direction: column;
+    isolation: isolate;
+  }
+  .statusbar {
+    height: 38px;
+    flex: 0 0 38px;
+    padding: 0 24px 0 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .02em;
+    color: var(--bone);
+    background: var(--ink);
+    z-index: 5;
+  }
+  .statusbar-icons { display: flex; align-items: center; gap: 6px; opacity: .9; }
+  .viewport { position: relative; flex: 1; overflow: hidden; }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--ink);
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(0, 8px, 0);
+    transition:
+      opacity calc(200ms * var(--mult)) linear,
+      transform calc(320ms * var(--mult)) var(--ease-out),
+      visibility 0s linear calc(320ms * var(--mult));
+  }
+  .screen.active {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity calc(200ms * var(--mult)) linear,
+      transform calc(320ms * var(--mult)) var(--ease-out),
+      visibility 0s linear 0s;
+    z-index: 3;
+  }
+
+  /* ---------- Shared bits ---------- */
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    background: transparent;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--bone);
+    transition: background 140ms ease, color 140ms ease, transform 140ms ease;
+  }
+  .icon-btn:hover { background: var(--panel-2); }
+  .icon-btn:active { transform: scale(.94); }
+  .btn-primary {
+    border: 0;
+    background: var(--coral);
+    color: #1b0a06;
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 10px;
+    font-weight: 650;
+    font-size: 14px;
+    letter-spacing: -.01em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    transition: transform 140ms ease, background 140ms ease;
+  }
+  .btn-primary:hover { background: #ff7b61; }
+  .btn-primary:active { transform: scale(.985); }
+  .btn-ghost {
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--bone);
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+  }
+  .btn-ghost:hover { background: var(--panel-2); border-color: #4a4a53; }
+  .btn-ghost:active { transform: scale(.985); }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin: 0;
+  }
+  .label { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+  /* ---------- Home ---------- */
+  .home-top {
+    height: 58px;
+    flex: 0 0 58px;
+    padding: 0 16px 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    background: var(--coral);
+    color: #1b0a06;
+    display: grid;
+    place-items: center;
+  }
+  .brand-name {
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: .02em;
+  }
+  .home-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 20px 24px;
+    scrollbar-width: none;
+  }
+  .home-scroll::-webkit-scrollbar { display: none; }
+  .home-hero { padding: 14px 0 22px; }
+  .home-hero h1 {
+    margin: 10px 0 8px;
+    font-size: 40px;
+    line-height: .96;
+    letter-spacing: -.045em;
+    font-weight: 650;
+  }
+  .home-hero p {
+    margin: 0 0 22px;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.45;
+    max-width: 30ch;
+  }
+  .home-new-btn { width: 100%; justify-content: space-between; padding: 0 16px 0 18px; }
+  .home-new-btn .kbd {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #4a170f;
+    background: rgba(27, 10, 6, .14);
+    padding: 4px 7px;
+    border-radius: 5px;
+  }
+  .recent-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 28px 0 10px;
+  }
+  .recent-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -.015em;
+  }
+  .project-list { display: flex; flex-direction: column; gap: 2px; }
+  .project-card {
+    display: grid;
+    grid-template-columns: 88px 1fr auto;
+    gap: 13px;
+    align-items: center;
+    padding: 10px 8px 10px 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    border-radius: 8px;
+    transition: background 150ms ease;
+  }
+  .project-card:hover { background: var(--panel); }
+  .project-card:active { background: var(--panel-2); }
+  .thumb {
+    width: 88px;
+    height: 56px;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    position: relative;
+    background: var(--panel-2);
+  }
+  .thumb svg { width: 100%; height: 100%; }
+  .thumb .dur {
+    position: absolute;
+    right: 4px; bottom: 4px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    background: rgba(8, 8, 10, .82);
+    color: var(--bone);
+    padding: 2px 4px;
+    border-radius: 3px;
+  }
+  .project-meta { min-width: 0; }
+  .project-meta strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+  .project-meta span {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .project-arrow { color: var(--dim); }
+  .home-foot {
+    margin-top: 26px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--dim);
+    font-size: 11px;
+  }
+  .home-foot button {
+    background: none; border: 0; color: var(--muted);
+    font-size: 11px; padding: 4px 0;
+  }
+
+  /* ---------- Sheets: one transform, full-height travel ---------- */
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, .58);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity calc(220ms * var(--mult)) linear;
+    z-index: 25;
+  }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    background: var(--panel);
+    border-top: 1px solid var(--line-strong);
+    border-radius: 12px 12px 0 0;
+    padding: 10px 20px 22px;
+    transform: translate3d(0, 104%, 0);
+    will-change: transform;
+    pointer-events: none;
+    transition: transform calc(360ms * var(--mult)) var(--ease-out);
+    max-height: 88%;
+    display: flex;
+    flex-direction: column;
+  }
+  .sheet.open {
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+  }
+  .sheet.dismissing {
+    transition-timing-function: var(--ease-in);
+    transition-duration: calc(240ms * var(--mult));
+  }
+  .sheet-handle {
+    width: 34px; height: 3px;
+    border-radius: 2px;
+    background: var(--line-strong);
+    margin: 0 auto 14px;
+    flex: 0 0 auto;
+  }
+  .sheet-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 4px;
+    flex: 0 0 auto;
+  }
+  .sheet-head h2 {
+    margin: 0;
+    font-size: 24px;
+    letter-spacing: -.03em;
+    font-weight: 650;
+    line-height: 1.05;
+  }
+  .sheet-head .sub {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .sheet-body {
+    overflow-y: auto;
+    scrollbar-width: none;
+    margin-top: 16px;
+  }
+  .sheet-body::-webkit-scrollbar { display: none; }
+
+  /* New project sheet */
+  .field { display: block; margin-bottom: 18px; }
+  .field span { display: block; margin-bottom: 8px; }
+  .field input {
+    width: 100%;
+    height: 48px;
+    background: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    padding: 0 14px;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 150ms ease;
+  }
+  .field input::placeholder { color: var(--dim); }
+  .field input:focus { border-color: var(--coral); }
+  .ratio-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .ratio-btn {
+    border: 1px solid var(--line);
+    background: var(--ink);
+    border-radius: 9px;
+    padding: 10px 4px 9px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+  }
+  .ratio-shape {
+    border: 1.5px solid currentColor;
+    border-radius: 2px;
+    display: block;
+  }
+  .ratio-btn[data-ratio="16:9"] .ratio-shape { width: 26px; height: 15px; }
+  .ratio-btn[data-ratio="9:16"] .ratio-shape { width: 12px; height: 21px; }
+  .ratio-btn[data-ratio="1:1"] .ratio-shape { width: 17px; height: 17px; }
+  .ratio-btn[data-ratio="21:9"] .ratio-shape { width: 28px; height: 12px; }
+  .ratio-btn.selected {
+    border-color: var(--coral);
+    color: var(--coral);
+    background: #1a1110;
+  }
+  .sheet-actions { display: grid; gap: 9px; margin-top: 22px; }
+  .sheet-actions .btn-primary, .sheet-actions .btn-ghost { width: 100%; }
+  .honest-note {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    margin-top: 16px;
+    color: var(--dim);
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+  .honest-note svg { flex: 0 0 auto; margin-top: 1px; }
+
+  /* ---------- Editor ---------- */
+  .ed-top {
+    height: 54px;
+    flex: 0 0 54px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-bottom: 1px solid var(--line);
+    background: var(--ink);
+  }
+  .ed-title { flex: 1; min-width: 0; padding-left: 4px; }
+  .ed-title strong {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ed-title span { font-family: var(--mono); font-size: 9.5px; color: var(--dim); letter-spacing: .05em; }
+  .export-btn {
+    border: 0;
+    background: var(--bone);
+    color: #0a0a0b;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 650;
+    transition: transform 140ms ease, background 140ms ease;
+  }
+  .export-btn:hover { background: #fff; }
+  .export-btn:active { transform: scale(.96); }
+
+  .preview-wrap {
+    padding: 12px 14px 10px;
+    background: var(--ink);
+    flex: 0 0 auto;
+  }
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  .stage svg.scene { width: 100%; height: 100%; display: block; }
+  .stage-tag {
+    position: absolute;
+    top: 8px; left: 8px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .08em;
+    color: var(--bone);
+    background: rgba(8, 8, 10, .72);
+    border: 1px solid rgba(255, 255, 255, .12);
+    padding: 3px 6px;
+    border-radius: 4px;
+  }
+  .stage-time {
+    position: absolute;
+    right: 8px; bottom: 8px;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--bone);
+    background: rgba(8, 8, 10, .72);
+    padding: 3px 6px;
+    border-radius: 4px;
+  }
+  .stage-empty {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #0e0e10;
+    text-align: center;
+    padding: 16px;
+  }
+  .stage-empty strong { font-size: 13.5px; font-weight: 600; }
+  .stage-empty span { font-size: 11.5px; color: var(--muted); max-width: 24ch; line-height: 1.4; }
+  .stage-empty button {
+    margin-top: 4px;
+    border: 1px solid var(--line-strong);
+    background: var(--panel-2);
+    color: var(--bone);
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  #screen-editor.empty .stage .scene,
+  #screen-editor.empty .stage .stage-tag { display: none; }
+  #screen-editor.empty .stage .stage-empty { display: flex; }
+
+  .transport {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 2px 0;
+    color: var(--muted);
+  }
+  .play-btn {
+    width: 38px; height: 38px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--bone);
+    display: grid;
+    place-items: center;
+    transition: transform 140ms ease, background 140ms ease;
+  }
+  .play-btn:active { transform: scale(.94); }
+  .play-btn .pause-icon { display: none; }
+  .play-btn.playing .play-icon { display: none; }
+  .play-btn.playing .pause-icon { display: block; }
+  .timecode {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--bone);
+    letter-spacing: .02em;
+  }
+  .timecode span { color: var(--dim); }
+  .transport-spacer { flex: 1; }
+  .mini-action {
+    border: 0; background: transparent; color: var(--muted);
+    width: 34px; height: 34px; border-radius: 7px; display: grid; place-items: center;
+  }
+  .mini-action:hover { background: var(--panel); color: var(--bone); }
+
+  .timeline {
+    flex: 1;
+    min-height: 0;
+    border-top: 1px solid var(--line);
+    padding: 9px 14px 10px;
+    position: relative;
+    background: #0c0c0e;
+    display: flex;
+    flex-direction: column;
+  }
+  .tl-ruler {
+    height: 16px;
+    margin-left: 28px;
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 8px;
+    color: var(--dim);
+    letter-spacing: .04em;
+    user-select: none;
+  }
+  .tl-rows {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    --p-pct: 41%;
+    touch-action: none;
+    cursor: ew-resize;
+  }
+  .lane {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    gap: 6px;
+    align-items: stretch;
+    min-height: 30px;
+  }
+  .lane + .lane { margin-top: 0; }
+  .lane-tag {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    color: var(--dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  .lane-track {
+    position: relative;
+    border-radius: 5px;
+    background: #111114;
+    border: 1px solid #1e1e22;
+    overflow: hidden;
+  }
+  .lane-text .lane-track { min-height: 30px; }
+  .lane-video .lane-track { min-height: 58px; }
+  .lane-audio .lane-track { min-height: 46px; }
+
+  .clip {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .1);
+    display: flex;
+    align-items: flex-end;
+    padding: 3px 5px;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .02em;
+    color: rgba(255, 255, 255, .9);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+  }
+  .clip.video { background: #22313b center / cover no-repeat; }
+  .clip.c1 { left: 0; width: 29.5%; background-color: #21323b; background-image: linear-gradient(115deg, #1c2a33 0 48%, #d38d3f 48% 56%, #132027 56%); }
+  .clip.c2 { left: 30%; width: 38%; background-color: #2c2630; background-image: linear-gradient(70deg, #2e2430 0 42%, #7a5162 42% 58%, #1c222b 58%); }
+  .clip.c3 { left: 68.5%; width: 31.5%; background-color: #142a2b; background-image: linear-gradient(160deg, #163236 0 50%, #5ab7a5 50% 54%, #102327 54%); }
+  .clip.text {
+    left: 9%; width: 34%;
+    align-items: center;
+    background: #2a2117;
+    border-color: #6c5127;
+    color: var(--amber);
+    text-shadow: none;
+  }
+  .clip.selected { border-color: var(--coral); box-shadow: inset 0 0 0 1px var(--coral); }
+  .clip.audio-added {
+    left: 4%; width: 58%;
+    align-items: center;
+    gap: 6px;
+    background: #102a25;
+    border-color: #256352;
+    color: var(--mint);
+    text-shadow: none;
+    animation: clipIn calc(280ms * var(--mult)) var(--ease-out) both;
+  }
+  .clip.audio-added svg { height: 16px; width: 62px; flex: 0 0 auto; opacity: .9; }
+  .clip.audio-added span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @keyframes clipIn {
+    from { opacity: 0; transform: translate3d(0, 7px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  .playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(28px + (100% - 28px) * 0); /* replaced by JS width calc */
+    width: 1px;
+    background: var(--coral);
+    pointer-events: none;
+    z-index: 4;
+    transform: translate3d(0, 0, 0);
+  }
+  .playhead::before {
+    content: "";
+    position: absolute;
+    top: -2px; left: -4px;
+    width: 9px; height: 9px;
+    background: var(--coral);
+    border-radius: 2px;
+  }
+  .timeline-hint {
+    position: absolute;
+    left: 56px; right: 16px;
+    top: 112px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    color: var(--dim);
+    font-size: 11.5px;
+    line-height: 1.35;
+    pointer-events: none;
+    z-index: 5;
+  }
+  #screen-editor.empty .timeline-hint { display: flex; }
+  #screen-editor.empty.has-audio .timeline-hint,
+  #screen-editor.empty .demo-clip { display: none; }
+  .tl-footer {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+  }
+  .tl-clip-meta {
+    flex: 1;
+    min-width: 0;
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tl-clip-meta strong { color: var(--bone); font-weight: 600; }
+  .tl-clip-meta .empty-meta { display: none; color: var(--dim); }
+  #screen-editor.empty .tl-clip-meta .selected-meta { display: none; }
+  #screen-editor.empty .tl-clip-meta .empty-meta { display: inline; }
+  .tl-action {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    height: 30px;
+    padding: 0 9px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+  }
+  .tl-action:hover { color: var(--bone); border-color: var(--line-strong); background: var(--panel-2); }
+  .tl-action.danger:hover { color: var(--coral); border-color: #5e2b22; }
+
+  .tool-rail {
+    flex: 0 0 60px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border-top: 1px solid var(--line);
+    background: var(--ink);
+    padding: 4px 6px 8px;
+    gap: 2px;
+    position: relative;
+    z-index: 10;
+  }
+  .tool {
+    border: 0;
+    background: transparent;
+    color: var(--dim);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    min-height: 48px;
+    transition: color 140ms ease, background 140ms ease;
+  }
+  .tool:hover { color: var(--bone); background: var(--panel); }
+  .tool:active { background: var(--panel-2); }
+  .tool.accent { color: var(--coral); }
+
+  /* Audio picker */
+  .audio-filter-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 14px;
+    flex: 0 0 auto;
+  }
+  .filter {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 7px;
+    height: 30px;
+    padding: 0 11px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+  }
+  .filter.selected { border-color: var(--mint); color: var(--mint); background: #0f231e; }
+  .audio-list { display: flex; flex-direction: column; margin-top: 6px; }
+  .audio-row {
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    gap: 11px;
+    align-items: center;
+    padding: 10px 2px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    border-radius: 6px;
+    transition: background 140ms ease;
+  }
+  .audio-row:hover { background: var(--panel-2); }
+  .audio-row:active { background: var(--panel-3); }
+  .audio-art {
+    width: 40px; height: 40px;
+    border-radius: 7px;
+    border: 1px solid var(--line-strong);
+    background: var(--ink);
+    display: grid;
+    place-items: center;
+    color: var(--mint);
+  }
+  .audio-row.voice .audio-art { color: var(--amber); }
+  .audio-row.sfx .audio-art { color: var(--blue); }
+  .audio-meta { min-width: 0; }
+  .audio-meta strong {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    margin-bottom: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .audio-meta span { font-size: 11px; color: var(--muted); }
+  .audio-dur { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+  .record-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 13px;
+    border: 1px solid var(--line);
+    background: var(--ink);
+    border-radius: 9px;
+    margin-top: 14px;
+  }
+  .record-row strong { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 2px; }
+  .record-row span { font-size: 11px; color: var(--muted); }
+  .record-btn {
+    border: 1px solid #5e2b22;
+    background: #1d1210;
+    color: var(--coral);
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .source-note {
+    margin: 12px 0 0;
+    color: var(--dim);
+    font-size: 11px;
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Add media sheet */
+  .media-list { display: flex; flex-direction: column; gap: 8px; }
+  .media-row {
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    border: 1px solid var(--line);
+    background: var(--ink);
+    border-radius: 9px;
+    padding: 11px 12px;
+    text-align: left;
+    transition: border-color 140ms ease, background 140ms ease;
+  }
+  .media-row:hover { border-color: var(--line-strong); background: var(--panel-2); }
+  .media-row .m-icon {
+    width: 40px; height: 40px; border-radius: 7px;
+    display: grid; place-items: center;
+    background: var(--panel-2); color: var(--bone);
+  }
+  .media-row strong { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+  .media-row span { font-size: 11px; color: var(--muted); }
+  .media-row .chev { color: var(--dim); }
+
+  /* Generic action sheet (Edit / Text / FX / More) */
+  .action-list { display: flex; flex-direction: column; }
+  .action-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    text-align: left;
+    color: var(--bone);
+    font-size: 13.5px;
+    border-radius: 6px;
+  }
+  .action-row:hover { background: var(--panel-2); }
+  .action-row svg { color: var(--muted); }
+  .action-row .shortcut { margin-left: auto; font-family: var(--mono); font-size: 9.5px; color: var(--dim); }
+
+  .toast {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 74px;
+    z-index: 50;
+    background: var(--bone);
+    color: #0a0a0b;
+    border-radius: 9px;
+    padding: 11px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .4);
+    transform: translate3d(0, 12px, 0);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform calc(260ms * var(--mult)) var(--ease-out),
+      opacity calc(180ms * var(--mult)) linear;
+  }
+  .toast.show { transform: translate3d(0, 0, 0); opacity: 1; }
+
+  .home-indicator {
+    position: absolute;
+    bottom: 7px;
+    left: 50%;
+    width: 112px;
+    height: 4px;
+    border-radius: 3px;
+    background: rgba(242, 238, 228, .28);
+    transform: translateX(-50%);
+    z-index: 60;
+    pointer-events: none;
+  }
+
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; gap: 40px; padding: 28px 16px 48px; justify-items: center; }
+    .notes-col { max-width: 560px; width: 100%; }
+    .phone-shell { width: min(402px, calc(100vw - 24px)); height: min(856px, 182vw); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --mult: .01; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="phone-col">
+    <div class="phone-shell">
+      <div class="phone">
+        <div class="statusbar">
+          <span>9:41</span>
+          <div class="statusbar-icons" aria-hidden="true">
+            <svg width="15" height="10" viewBox="0 0 15 10" fill="none"><rect x="0" y="6" width="2.5" height="4" rx=".6" fill="currentColor"/><rect x="4" y="4" width="2.5" height="6" rx=".6" fill="currentColor"/><rect x="8" y="2" width="2.5" height="8" rx=".6" fill="currentColor"/><rect x="12" y="0" width="2.5" height="10" rx=".6" fill="currentColor"/></svg>
+            <svg width="14" height="10" viewBox="0 0 14 10" fill="none"><path d="M1 3.2a8.5 8.5 0 0 1 12 0M3.2 5.6a5.3 5.3 0 0 1 7.6 0M5.4 7.9a2.2 2.2 0 0 1 3.2 0" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="7" cy="9.2" r=".8" fill="currentColor"/></svg>
+            <svg width="22" height="10" viewBox="0 0 22 10" fill="none"><rect x=".5" y=".5" width="18" height="9" rx="2.2" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="14" height="6" rx="1.2" fill="currentColor"/><rect x="20" y="3" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".6"/></svg>
+          </div>
+        </div>
+
+        <div class="viewport" id="viewport">
+
+          <!-- ============ HOME ============ -->
+          <section class="screen active" id="screen-home" aria-label="Projects">
+            <header class="home-top">
+              <div class="brand">
+                <span class="brand-mark" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 3.2h4.1a4.8 4.8 0 0 1 0 9.6H4V3.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m10.4 6.4 2.7-1.6v6.4l-2.7-1.6V6.4Z" fill="currentColor"/></svg>
+                </span>
+                <span class="brand-name">Doraeffectz</span>
+              </div>
+              <button class="icon-btn" type="button" aria-label="Settings" onclick="toast('Settings')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1Z"/></svg>
+              </button>
+            </header>
+
+            <div class="home-scroll">
+              <div class="home-hero">
+                <p class="eyebrow">Projects · 3 edits</p>
+                <h1>Cut room.</h1>
+                <p>Open a recent edit or start clean. Media stays on this device.</p>
+                <button class="btn-primary home-new-btn" type="button" onclick="openNewProject()">
+                  <span style="display:inline-flex;align-items:center;gap:9px">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                    New project
+                  </span>
+                  <span class="kbd">N</span>
+                </button>
+              </div>
+
+              <div class="recent-head">
+                <h2>Recent edits</h2>
+                <span class="label">Last opened</span>
+              </div>
+
+              <div class="project-list">
+                <button class="project-card" type="button" onclick="openDemoEditor()">
+                  <span class="thumb">
+                    <svg viewBox="0 0 88 56" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                      <rect width="88" height="56" fill="#17242c"/>
+                      <rect x="0" y="0" width="88" height="30" fill="#20323c"/>
+                      <rect x="10" y="9" width="38" height="26" rx="2" fill="#f2b53c" opacity=".82"/>
+                      <rect x="25" y="9" width="2" height="26" fill="#17242c"/>
+                      <rect x="10" y="21" width="38" height="1.5" fill="#17242c"/>
+                      <path d="M55 56 66 31h14l8 25Z" fill="#0d1519"/>
+                      <circle cx="22" cy="42" r="3" fill="#ff6a4d"/>
+                      <rect x="0" y="48" width="88" height="8" fill="#101b20"/>
+                    </svg>
+                    <span class="dur">00:18</span>
+                  </span>
+                  <span class="project-meta">
+                    <strong>Late train home</strong>
+                    <span>3 clips · 1 text · 16:9</span>
+                  </span>
+                  <svg class="project-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+                </button>
+
+                <button class="project-card" type="button" onclick="openDemoEditor('Market morning', '4 clips · 1:1')">
+                  <span class="thumb">
+                    <svg viewBox="0 0 88 56" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                      <rect width="88" height="56" fill="#2b2027"/>
+                      <rect x="0" y="32" width="88" height="24" fill="#171319"/>
+                      <rect x="10" y="10" width="20" height="26" fill="#f2b53c"/>
+                      <rect x="34" y="16" width="16" height="20" fill="#ff6a4d"/>
+                      <rect x="54" y="8" width="24" height="28" fill="#79e6c4" opacity=".7"/>
+                      <circle cx="17" cy="15" r="4" fill="#1b1218"/>
+                    </svg>
+                    <span class="dur">00:42</span>
+                  </span>
+                  <span class="project-meta">
+                    <strong>Market morning</strong>
+                    <span>4 clips · 1 sound · 1:1</span>
+                  </span>
+                  <svg class="project-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+                </button>
+
+                <button class="project-card" type="button" onclick="openDemoEditor('Studio test', '2 clips · 9:16')">
+                  <span class="thumb">
+                    <svg viewBox="0 0 88 56" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                      <rect width="88" height="56" fill="#111114"/>
+                      <rect x="30" y="6" width="28" height="44" rx="1" fill="#1c2f3b"/>
+                      <circle cx="44" cy="24" r="8" fill="#7c9eff" opacity=".85"/>
+                      <rect x="36" y="38" width="16" height="3" fill="#f2eee4" opacity=".65"/>
+                      <rect x="10" y="12" width="12" height="32" fill="#1b1b1e"/>
+                      <rect x="66" y="12" width="12" height="32" fill="#1b1b1e"/>
+                    </svg>
+                    <span class="dur">00:09</span>
+                  </span>
+                  <span class="project-meta">
+                    <strong>Studio test</strong>
+                    <span>2 clips · 9:16</span>
+                  </span>
+                  <svg class="project-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+                </button>
+              </div>
+
+              <div class="home-foot">
+                <span>Stored on device</span>
+                <button type="button" onclick="toast('No saved templates yet')">Saved templates</button>
+              </div>
+            </div>
+
+            <div class="scrim" data-close-sheets></div>
+            <div class="sheet" id="sheet-new-project" role="dialog" aria-modal="true" aria-labelledby="new-project-title">
+              <div class="sheet-handle"></div>
+              <div class="sheet-head">
+                <div>
+                  <h2 id="new-project-title">New project</h2>
+                  <p class="sub">Name it, pick a canvas, start blank.</p>
+                </div>
+                <button class="icon-btn" type="button" aria-label="Close" data-close-sheets>
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+              </div>
+              <div class="sheet-body">
+                <label class="field">
+                  <span class="label">Project name</span>
+                  <input id="new-project-name" type="text" placeholder="Untitled project" autocomplete="off" maxlength="80">
+                </label>
+                <div class="field">
+                  <span class="label">Canvas</span>
+                  <div class="ratio-grid" role="radiogroup" aria-label="Aspect ratio">
+                    <button class="ratio-btn selected" type="button" data-ratio="16:9" role="radio" aria-checked="true"><span class="ratio-shape"></span>16:9</button>
+                    <button class="ratio-btn" type="button" data-ratio="9:16" role="radio" aria-checked="false"><span class="ratio-shape"></span>9:16</button>
+                    <button class="ratio-btn" type="button" data-ratio="1:1" role="radio" aria-checked="false"><span class="ratio-shape"></span>1:1</button>
+                    <button class="ratio-btn" type="button" data-ratio="21:9" role="radio" aria-checked="false"><span class="ratio-shape"></span>21:9</button>
+                  </div>
+                </div>
+                <div class="sheet-actions">
+                  <button class="btn-primary" type="button" onclick="createProject(true)">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+                    Create &amp; add media
+                  </button>
+                  <button class="btn-ghost" type="button" onclick="createProject(false)">Create blank project</button>
+                </div>
+                <div class="honest-note">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>
+                  <span>You can add tracks, media, and text whenever you are ready.</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ EDITOR ============ -->
+          <section class="screen" id="screen-editor" aria-label="Editor">
+            <header class="ed-top">
+              <button class="icon-btn" type="button" aria-label="Back to projects" onclick="goHome()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 6-6 6 6 6"/></svg>
+              </button>
+              <div class="ed-title">
+                <strong id="ed-project-name">Late train home</strong>
+                <span id="ed-project-meta">16:9 · 00:18</span>
+              </div>
+              <button class="icon-btn" type="button" aria-label="Undo" onclick="toast('Nothing to undo')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12l5 5"/><path d="M4 12h9.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+              </button>
+              <button class="export-btn" type="button" onclick="toast('Export sheet')">Export</button>
+            </header>
+
+            <div class="preview-wrap">
+              <div class="stage">
+                <svg class="scene" viewBox="0 0 330 186" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <rect width="330" height="186" fill="#0e171d"/>
+                  <rect x="0" y="0" width="330" height="120" fill="#182a35"/>
+                  <!-- train window -->
+                  <rect x="38" y="18" width="254" height="104" rx="12" fill="#0e1c24"/>
+                  <rect x="46" y="26" width="238" height="88" rx="8" fill="#223b49"/>
+                  <rect x="46" y="72" width="238" height="42" fill="#0f2029"/>
+                  <!-- dusk sky bands -->
+                  <rect x="46" y="26" width="238" height="18" fill="#2d4a5b"/>
+                  <rect x="46" y="44" width="238" height="12" fill="#3a5863"/>
+                  <!-- horizon light -->
+                  <rect x="112" y="76" width="108" height="3" fill="#f2b53c"/>
+                  <rect x="130" y="81" width="72" height="2" fill="#ff6a4d" opacity=".7"/>
+                  <!-- window mullions -->
+                  <rect x="164" y="26" width="2" height="88" fill="#0e1c24"/>
+                  <!-- seat silhouette -->
+                  <path d="M0 132h330v54H0Z" fill="#0a1115"/>
+                  <path d="M196 186c0-34 14-56 34-56s34 22 34 56Z" fill="#111c22"/>
+                  <rect x="206" y="126" width="48" height="60" rx="12" fill="#132129"/>
+                  <!-- overhead light -->
+                  <rect x="0" y="0" width="330" height="6" fill="#0a1115"/>
+                  <rect x="128" y="4" width="74" height="2" fill="#f2eee4" opacity=".25"/>
+                  <!-- timecode safe marks -->
+                  <path d="M24 100V86h14M306 100V86h-14" stroke="#f2eee4" stroke-width="1" opacity=".28" fill="none"/>
+                </svg>
+                <div class="stage-empty">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--dim)"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9.5 5 2.5-5 2.5v-5Z"/></svg>
+                  <strong>Nothing on the canvas yet</strong>
+                  <span>Add video, photos, or audio. Tracks appear as you add them.</span>
+                  <button type="button" onclick="openSheet('sheet-media')">Add media</button>
+                </div>
+                <span class="stage-tag" id="stage-ratio">16:9 · 1080P</span>
+                <span class="stage-time" id="stage-time">00:07.4</span>
+              </div>
+              <div class="transport">
+                <button class="play-btn" id="play-btn" type="button" aria-label="Play" onclick="togglePlay()">
+                  <svg class="play-icon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7Z"/></svg>
+                  <svg class="pause-icon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>
+                </button>
+                <span class="timecode"><span id="time-current">00:07.4</span> / <span id="time-total">00:18.0</span></span>
+                <span class="transport-spacer"></span>
+                <button class="mini-action" type="button" aria-label="Add audio" onclick="openSheet('sheet-audio')">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+                </button>
+                <button class="mini-action" type="button" aria-label="More options" onclick="toast('Project settings')">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="timeline">
+              <div class="tl-ruler" aria-hidden="true">
+                <span>00:00</span><span>00:06</span><span>00:12</span><span>00:18</span>
+              </div>
+              <div class="tl-rows" id="tl-rows">
+                <div class="lane lane-text">
+                  <span class="lane-tag">T</span>
+                  <div class="lane-track">
+                    <div class="clip text demo-clip">Late train</div>
+                  </div>
+                </div>
+                <div class="lane lane-video">
+                  <span class="lane-tag">V1</span>
+                  <div class="lane-track">
+                    <div class="clip video c1 demo-clip">Platform 2</div>
+                    <div class="clip video c2 demo-clip selected">Window seat</div>
+                    <div class="clip video c3 demo-clip">Night rain</div>
+                  </div>
+                </div>
+                <div class="lane lane-audio">
+                  <span class="lane-tag">A1</span>
+                  <div class="lane-track" id="audio-lane">
+                    <div class="clip audio-added" id="added-audio" hidden>
+                      <svg viewBox="0 0 62 16" fill="none" preserveAspectRatio="none"><path d="M1 8h2M5 5v6M9 2v12M13 6v4M17 4v8M21 1v14M25 6v4M29 3v10M33 7v2M37 4v8M41 2v12M45 6v4M49 3v10M53 5v6M57 2v12M61 8h1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                      <span id="added-audio-name">Night train</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="playhead" id="playhead"></div>
+              </div>
+              <div class="timeline-hint">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Empty timeline — tap Audio or Add media to lay down the first clip.</span>
+              </div>
+              <div class="tl-footer">
+                <span class="tl-clip-meta">
+                  <span class="selected-meta"><strong>Window seat</strong> · 00:07.4</span>
+                  <span class="empty-meta">No clip selected</span>
+                </span>
+                <button class="tl-action" type="button" onclick="closeSheets(); toast('Split at playhead')">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M5 8h14M5 16h14"/></svg>
+                  Split
+                </button>
+                <button class="tl-action danger" type="button" onclick="toast('Select a clip to delete')">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <nav class="tool-rail" aria-label="Editor tools">
+              <button class="tool" type="button" onclick="openSheet('sheet-edit')">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a1.8 1.8 0 0 0 0-2.6l-1.4-1.4a1.8 1.8 0 0 0-2.6 0L4 16v4Z"/><path d="m13 6 5 5"/></svg>
+                Edit
+              </button>
+              <button class="tool accent" type="button" onclick="openSheet('sheet-audio')">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+                Audio
+              </button>
+              <button class="tool" type="button" onclick="openSheet('sheet-text')">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>
+                Text
+              </button>
+              <button class="tool" type="button" onclick="openSheet('sheet-fx')">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.7 4.8L18.5 9.5l-4.8 1.7L12 16l-1.7-4.8L5.5 9.5l4.8-1.7L12 3Z"/><path d="m18.5 15 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></svg>
+                FX
+              </button>
+              <button class="tool" type="button" onclick="openSheet('sheet-more')">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>
+                More
+              </button>
+            </nav>
+
+            <div class="scrim" data-close-sheets></div>
+
+            <!-- Audio picker: direct, audio-only -->
+            <div class="sheet" id="sheet-audio" role="dialog" aria-modal="true" aria-labelledby="audio-title">
+              <div class="sheet-handle"></div>
+              <div class="sheet-head">
+                <div>
+                  <h2 id="audio-title">Choose audio</h2>
+                  <p class="sub">Music, voice memos, and sound effects.</p>
+                </div>
+                <button class="icon-btn" type="button" aria-label="Close" data-close-sheets>
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+              </div>
+              <div class="audio-filter-row" role="tablist" aria-label="Audio filters">
+                <button class="filter selected" type="button" data-filter="all">All</button>
+                <button class="filter" type="button" data-filter="music">Music</button>
+                <button class="filter" type="button" data-filter="voice">Voice</button>
+                <button class="filter" type="button" data-filter="sfx">SFX</button>
+              </div>
+              <div class="sheet-body" style="margin-top:4px">
+                <div class="record-row">
+                  <div>
+                    <strong>Record voiceover</strong>
+                    <span>Capture straight onto the audio track.</span>
+                  </div>
+                  <button class="record-btn" type="button" onclick="toast('Voiceover recorder')">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="8"/></svg>
+                    Record
+                  </button>
+                </div>
+                <div class="audio-list" id="audio-list">
+                  <button class="audio-row" type="button" data-kind="music" data-name="Night train" onclick="addAudio(this)">
+                    <span class="audio-art">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+                    </span>
+                    <span class="audio-meta"><strong>Night train</strong><span>E. Vale · MP3</span></span>
+                    <span class="audio-dur">2:14</span>
+                  </button>
+                  <button class="audio-row voice" type="button" data-kind="voice" data-name="Voice memo 01" onclick="addAudio(this)">
+                    <span class="audio-art">
+                      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></svg>
+                    </span>
+                    <span class="audio-meta"><strong>Voice memo 01</strong><span>This device · M4A</span></span>
+                    <span class="audio-dur">0:18</span>
+                  </button>
+                  <button class="audio-row sfx" type="button" data-kind="sfx" data-name="Rain on glass" onclick="addAudio(this)">
+                    <span class="audio-art">
+                      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 14a4.5 4.5 0 0 1 .8-8.9 5.5 5.5 0 0 1 10.4 1.7A4 4 0 0 1 17 14H7Z"/><path d="M8 17.5v2M12 17.5v3M16 17.5v2"/></svg>
+                    </span>
+                    <span class="audio-meta"><strong>Rain on glass</strong><span>Field recording · WAV</span></span>
+                    <span class="audio-dur">0:42</span>
+                  </button>
+                  <button class="audio-row" type="button" data-kind="music" data-name="Low amber" onclick="addAudio(this)">
+                    <span class="audio-art">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12h2M8 8v8M12 5v14M16 9v6M20 11v2"/></svg>
+                    </span>
+                    <span class="audio-meta"><strong>Low amber</strong><span>Loop · OGG</span></span>
+                    <span class="audio-dur">0:36</span>
+                  </button>
+                </div>
+                <p class="source-note">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6l-8-3Z"/></svg>
+                  Imported audio stays available offline in this project.
+                </p>
+              </div>
+            </div>
+
+            <!-- Add media sheet (only reached from explicit Add media actions) -->
+            <div class="sheet" id="sheet-media" role="dialog" aria-modal="true" aria-labelledby="media-title">
+              <div class="sheet-handle"></div>
+              <div class="sheet-head">
+                <div>
+                  <h2 id="media-title">Add media</h2>
+                  <p class="sub">Pick the exact source type you need.</p>
+                </div>
+                <button class="icon-btn" type="button" aria-label="Close" data-close-sheets>
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+              </div>
+              <div class="sheet-body">
+                <div class="media-list">
+                  <button class="media-row" type="button" onclick="quickAddMedia('video')">
+                    <span class="m-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3v-4Z"/></svg></span>
+                    <span><strong>Videos</strong><span>Clips from your gallery or files</span></span>
+                    <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+                  </button>
+                  <button class="media-row" type="button" onclick="quickAddMedia('image')">
+                    <span class="m-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L6 20"/></svg></span>
+                    <span><strong>Photos</strong><span>Stills, graphics, and overlays</span></span>
+                    <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+                  </button>
+                  <button class="media-row" type="button" onclick="openSheet('sheet-audio')">
+                    <span class="m-icon" style="color:var(--mint)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span>
+                    <span><strong>Audio</strong><span>Opens the audio picker directly</span></span>
+                    <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+                  </button>
+                  <button class="media-row" type="button" onclick="quickAddMedia('camera')">
+                    <span class="m-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.2"/></svg></span>
+                    <span><strong>Camera</strong><span>Hand off to your camera app</span></span>
+                    <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Editor tool sheets -->
+            <div class="sheet" id="sheet-edit" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+              <div class="sheet-handle"></div>
+              <div class="sheet-head">
+                <div><h2 id="edit-title">Edit</h2><p class="sub">Cut at the playhead or reshape the selected clip.</p></div>
+                <button class="icon-btn" type="button" aria-label="Close" data-close-sheets><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+              </div>
+              <div class="sheet-body">
+                <div class="action-list">
+                  <button class="action-row" type="button" onclick="closeSheets(); toast('Split at playhead')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3v18M5 8h14M5 16h14"/></svg>Split at playhead<span class="shortcut">S</span></button>
+                  <button class="action-row" type="button" onclick="closeSheets(); toast('Trim handles')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 4v16M18 4v16M9 12h6"/></svg>Trim clip</button>
+                  <button class="action-row" type="button" onclick="closeSheets(); toast('Clip duplicated')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Duplicate</button>
+                  <button class="action-row" type="button" onclick="closeSheets(); toast('Speed controls')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="m12 13 4-4"/></svg>Speed</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sheet" id="sheet-text" role="dialog" aria-modal="true" aria-labelledby="text-title">
+              <div class="sheet-handle"></div>
+              <div class="sheet-head">
+                <div><h2 id="text-title">Text</h2><p class="sub">Titles, captions, and lower thirds.</p></div>
+                <button class="icon-btn" type="button" aria-label="Close" data-close-sheets><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+              </div>
+              <div class="sheet-body">
+                <div class="action-list">
+                  <button class="action-row" type="button" onclick="closeSheets(); toast('Text layer added')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>Add text layer</button>
+                  <button class="action-row" type="button" onclick="closeSheets(); toast('Captions ready to generate')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h3M14 12h3M7 15h10"/></svg>Auto captions</button>
+                  <button class="action-row" type="button" onclick="closeSheets(); toast('Caption styles')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h13"/></svg>Caption styles</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sheet" id="sheet-fx" role="dialog" aria-modal="true" aria-labelledby="fx-title">
+              <div class="sheet-handle"></div>
+              <div class="sheet-head">
+                <div><h2 id="fx-title">Effects</h2><p class="sub">Grade, transitions, and keyframes.</p></div>
+                <button class="icon-btn" type="button" aria-label="Close" data-close-sheets><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+              </div>
+              <div class="sheet-body">
+                <div class="action-list">
+                  <button class="action-row" type="button" onclick="closeSheets(); toast('Color grading')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/></svg>Color grade</button>
+                  <button class="action-row" type="button" onclick="closeSheets(); toast('Transition picker')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Transitions</button>
+                  <button class="action-row" type="button" onclick="closeSheets(); toast('Keyframe editor')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m12 4 8 8-8 8-8-8 8-8Z"/></svg>Keyframes</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sheet" id="sheet-more" role="dialog" aria-modal="true" aria-labelledby="more-title">
+              <div class="sheet-handle"></div>
+              <div class="sheet-head">
+                <div><h2 id="more-title">Project</h2><p class="sub">Export, canvas, and project details.</p></div>
+                <button class="icon-btn" type="button" aria-label="Close" data-close-sheets><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+              </div>
+              <div class="sheet-body">
+                <div class="action-list">
+                  <button class="action-row" type="button" onclick="closeSheets(); toast('Canvas 16:9 · 1080p')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/></svg>Canvas &amp; frame rate</button>
+                  <button class="action-row" type="button" onclick="closeSheets(); toast('Saved as template')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 4h12v17l-6-4-6 4V4Z"/></svg>Save project as template</button>
+                  <button class="action-row" type="button" onclick="closeSheets(); toast('Export settings')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>Export video</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="toast" id="toast" role="status" aria-live="polite"></div>
+          </section>
+
+          <div class="home-indicator" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes-col">
+    <p class="review-kicker">Interactive UI prototype · Android Compose remap</p>
+    <h1 class="review-title">A cut room that stays out of the way.<br><em>No dead ends.</em></h1>
+    <p class="review-lead">
+      Tap through the phone — it is live, not a static mock. This is the proposed redesign for
+      the Doraeffectz phone UI, focused on the flows you called out: Audio, empty templates,
+      and slide motion.
+    </p>
+
+    <div class="review-controls" aria-label="Jump to screen">
+      <button class="review-chip" type="button" onclick="goHome()">01 Projects</button>
+      <button class="review-chip" type="button" onclick="openNewProject()">02 New project</button>
+      <button class="review-chip" type="button" onclick="openDemoEditor()">03 Editor</button>
+      <button class="review-chip" type="button" onclick="openAudioPickerFromReview()">04 Audio picker</button>
+    </div>
+
+    <label class="review-toggle">
+      <input type="checkbox" id="slowmo-toggle" onchange="document.documentElement.classList.toggle('slowmo', this.checked)">
+      Slow-mo motion ×3 — inspect the sheet slide
+    </label>
+
+    <ol class="notes">
+      <li class="note">
+        <span class="note-num">01</span>
+        <div>
+          <h3>Audio goes straight to audio</h3>
+          <p>Tapping <strong>Audio</strong> no longer lands on a generic “Add Media” page. It opens an audio-only picker (and record voiceover) directly. The same picker is reused anywhere audio is the actual intent. In code: <code>audio_add</code> / <code>add_audio</code> stop calling <code>showMediaPicker()</code>.</p>
+        </div>
+      </li>
+      <li class="note">
+        <span class="note-num">02</span>
+        <div>
+          <h3>Honest new projects</h3>
+          <p>The nine fake built-in templates (Vlog, Tutorial, Cinematic…) are gone. They promised tracks, durations, and “starter overlays” that never existed. New project now asks for a name and canvas, then creates a genuinely blank edit. Only user-saved templates remain.</p>
+        </div>
+      </li>
+      <li class="note">
+        <span class="note-num">03</span>
+        <div>
+          <h3>Slides that actually slide</h3>
+          <p>Sheets travel the full height on one GPU transform with a single deceleration curve — no partial <code>it / 3</code> offset stacked under a simultaneous fade. Scrim opacity is locked to the same timing, and bottom sheets no longer fight lazy layout on open.</p>
+        </div>
+      </li>
+      <li class="note">
+        <span class="note-num">04</span>
+        <div>
+          <h3>Quieter chrome, clearer signals</h3>
+          <p>Flat ink surfaces, hairline rules, custom line icons, and one coral signal colour for the primary action. 48dp touch targets, 12dp radius ceiling, mono micro-labels for time and metadata. No gradient cards or template-shop decoration.</p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</div>
+
+<script>
+(function () {
+  const screens = {
+    home: document.getElementById('screen-home'),
+    editor: document.getElementById('screen-editor')
+  };
+  const sheets = Array.from(document.querySelectorAll('.sheet'));
+  const editor = screens.editor;
+  const toastEl = document.getElementById('toast');
+  const newProjectName = document.getElementById('new-project-name');
+  const projectTitle = document.getElementById('ed-project-name');
+  const projectMeta = document.getElementById('ed-project-meta');
+  const stageRatio = document.getElementById('stage-ratio');
+  const addedAudio = document.getElementById('added-audio');
+  const addedAudioName = document.getElementById('added-audio-name');
+  const tlRows = document.getElementById('tl-rows');
+  const playhead = document.getElementById('playhead');
+  const playBtn = document.getElementById('play-btn');
+  const timeCurrent = document.getElementById('time-current');
+  const stageTime = document.getElementById('stage-time');
+  const timeTotal = document.getElementById('time-total');
+
+  let selectedRatio = '16:9';
+  let toastTimer = null;
+  let closeTimers = new Map();
+
+  // ---------- Timing scroll ----------
+  const TOTAL_SEC = 18;
+  let playheadSec = 7.4;
+  let playing = false;
+  let rafId = null;
+  let lastTs = 0;
+
+  function fmt(sec) {
+    const s = Math.max(0, Math.min(TOTAL_SEC, sec));
+    const mm = String(Math.floor(s / 60)).padStart(2, '0');
+    const ss = String(Math.floor(s % 60)).padStart(2, '0');
+    const tenths = Math.floor((s % 1) * 10);
+    return `${mm}:${ss}.${tenths}`;
+  }
+  function paintTime() {
+    const pct = (playheadSec / TOTAL_SEC) * 100;
+    tlRows.style.setProperty('--p-pct', pct + '%');
+    // Track area starts 28px from the left of the rows.
+    playhead.style.left = `calc(28px + (100% - 28px) * ${pct / 100})`;
+    const text = fmt(playheadSec);
+    timeCurrent.textContent = text;
+    stageTime.textContent = text;
+  }
+  function tick(ts) {
+    if (!playing) return;
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    playheadSec += dt;
+    if (playheadSec >= TOTAL_SEC) {
+      playheadSec = TOTAL_SEC;
+      setPlaying(false);
+    }
+    paintTime();
+    if (playing) rafId = requestAnimationFrame(tick);
+  }
+  function setPlaying(next) {
+    playing = next;
+    playBtn.classList.toggle('playing', playing);
+    playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    if (playing) {
+      lastTs = 0;
+      rafId = requestAnimationFrame(tick);
+    } else if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+  function togglePlay() {
+    if (playheadSec >= TOTAL_SEC) playheadSec = 0;
+    setPlaying(!playing);
+  }
+
+  // Seek by tapping or dragging the timeline track region.
+  let scrubbing = false;
+  function seekFromEvent(e) {
+    const rect = tlRows.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width - 28, e.clientX - rect.left - 28));
+    playheadSec = (x / Math.max(1, rect.width - 28)) * TOTAL_SEC;
+    paintTime();
+  }
+  tlRows.addEventListener('pointerdown', (e) => {
+    scrubbing = true;
+    tlRows.setPointerCapture(e.pointerId);
+    seekFromEvent(e);
+  });
+  tlRows.addEventListener('pointermove', (e) => { if (scrubbing) seekFromEvent(e); });
+  tlRows.addEventListener('pointerup', () => { scrubbing = false; });
+  tlRows.addEventListener('pointercancel', () => { scrubbing = false; });
+
+  // ---------- Sheets ----------
+  function openSheet(id) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    const screen = target.closest('.screen');
+    screen.querySelectorAll('.sheet.open').forEach((el) => {
+      if (el !== target) hideSheet(el);
+    });
+    const timer = closeTimers.get(target);
+    if (timer) { clearTimeout(timer); closeTimers.delete(target); }
+    target.classList.remove('dismissing');
+    // Listen for transition end so a quick re-open starts cleanly.
+    target.classList.add('open');
+    screen.querySelectorAll('.scrim').forEach((s) => s.classList.add('open'));
+    if (id === 'sheet-audio' || id === 'sheet-media') {
+      target.querySelectorAll('.sheet-body').forEach((b) => { b.scrollTop = 0; });
+    }
+  }
+  function hideSheet(sheet) {
+    if (!sheet.classList.contains('open')) return;
+    sheet.classList.add('dismissing');
+    sheet.classList.remove('open');
+    const screen = sheet.closest('.screen');
+    const anyOpen = screen.querySelector('.sheet.open');
+    if (!anyOpen) {
+      screen.querySelectorAll('.scrim').forEach((s) => s.classList.remove('open'));
+    }
+    const timer = setTimeout(() => {
+      sheet.classList.remove('dismissing');
+      closeTimers.delete(sheet);
+    }, 420 * (document.documentElement.classList.contains('slowmo') ? 3 : 1));
+    closeTimers.set(sheet, timer);
+  }
+  function closeSheets() {
+    document.querySelectorAll('.sheet.open').forEach(hideSheet);
+    document.querySelectorAll('.scrim.open').forEach((s) => s.classList.remove('open'));
+  }
+  document.querySelectorAll('[data-close-sheets]').forEach((el) => {
+    el.addEventListener('click', closeSheets);
+  });
+
+  // ---------- Toast ----------
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // ---------- Screen navigation ----------
+  function showScreen(name) {
+    Object.entries(screens).forEach(([key, el]) => {
+      el.classList.toggle('active', key === name);
+    });
+    closeSheets();
+  }
+  function goHome() {
+    setPlaying(false);
+    showScreen('home');
+  }
+  function openNewProject() {
+    goHome();
+    newProjectName.value = '';
+    requestAnimationFrame(() => openSheet('sheet-new-project'));
+    setTimeout(() => newProjectName.focus({ preventScroll: true }), 420);
+  }
+  function resetEditorDemo(title, meta) {
+    editor.classList.remove('empty', 'has-audio');
+    projectTitle.textContent = title || 'Late train home';
+    projectMeta.textContent = meta || '16:9 · 00:18';
+    stageRatio.textContent = '16:9 · 1080P';
+    addedAudio.hidden = true;
+    playheadSec = 7.4;
+    setPlaying(false);
+    paintTime();
+  }
+  function openDemoEditor(title, meta) {
+    resetEditorDemo(title, meta);
+    showScreen('editor');
+  }
+  function openAudioPickerFromReview() {
+    if (!editor.classList.contains('active')) {
+      resetEditorDemo();
+      showScreen('editor');
+    }
+    requestAnimationFrame(() => openSheet('sheet-audio'));
+  }
+  function openEditorEmpty(name, ratio) {
+    editor.classList.add('empty');
+    editor.classList.remove('has-audio');
+    projectTitle.textContent = name || 'Untitled project';
+    projectMeta.textContent = ratio + ' · Empty';
+    stageRatio.textContent = ratio;
+    addedAudio.hidden = true;
+    playheadSec = 0;
+    setPlaying(false);
+    paintTime();
+    showScreen('editor');
+  }
+  function createProject(importMedia) {
+    const name = newProjectName.value.trim();
+    const ratio = selectedRatio;
+    closeSheets();
+    setTimeout(() => {
+      openEditorEmpty(name, ratio);
+      if (importMedia) {
+        setTimeout(() => openSheet('sheet-media'), 340);
+      }
+    }, 180);
+  }
+
+  // ---------- Sheet-specific interactions ----------
+  // Aspect ratio selector
+  document.querySelectorAll('.ratio-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedRatio = btn.dataset.ratio;
+      document.querySelectorAll('.ratio-btn').forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('selected', on);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+    });
+  });
+
+  // Audio filters
+  document.querySelectorAll('.filter').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const kind = btn.dataset.filter;
+      document.querySelectorAll('.filter').forEach((b) => b.classList.toggle('selected', b === btn));
+      document.querySelectorAll('#audio-list .audio-row').forEach((row) => {
+        row.style.display = (kind === 'all' || row.dataset.kind === kind) ? '' : 'none';
+      });
+    });
+  });
+
+  function addAudio(button) {
+    const name = button.dataset.name || 'Audio clip';
+    const rowName = button.querySelector('strong')?.textContent || name;
+    closeSheets();
+    addedAudioName.textContent = rowName;
+    // Re-trigger the entry animation.
+    addedAudio.hidden = true;
+    void addedAudio.offsetWidth;
+    addedAudio.hidden = false;
+    editor.classList.remove('empty');
+    editor.classList.add('has-audio');
+    toast(rowName + ' added to A1');
+  }
+
+  function quickAddMedia(type) {
+    closeSheets();
+    if (editor.classList.contains('empty')) {
+      editor.classList.remove('empty');
+      editor.classList.add('has-audio');
+      projectMeta.textContent = stageRatio.textContent.split(' · ')[0] + ' · 1 clip';
+      toast(type === 'image' ? 'Photo added to timeline' : type === 'camera' ? 'Clip imported from camera' : 'Video added to timeline');
+    } else {
+      toast(type === 'image' ? 'Photo added to timeline' : type === 'camera' ? 'Clip imported from camera' : 'Video added to timeline');
+    }
+  }
+
+  // Keyboard shortcuts for desk review.
+  window.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
+      if (e.key === 'Enter' && e.target === newProjectName) {
+        createProject(true);
+      }
+      return;
+    }
+    if (e.key === 'Escape') closeSheets();
+    if (e.key === ' ' && editor.classList.contains('active')) {
+      e.preventDefault();
+      togglePlay();
+    }
+  });
+
+  // Expose handlers used by inline listeners in the page.
+  window.openSheet = openSheet;
+  window.closeSheets = closeSheets;
+  window.toast = toast;
+  window.goHome = goHome;
+  window.openNewProject = openNewProject;
+  window.openDemoEditor = openDemoEditor;
+  window.openAudioPickerFromReview = openAudioPickerFromReview;
+  window.createProject = createProject;
+  window.addAudio = addAudio;
+  window.quickAddMedia = quickAddMedia;
+  window.togglePlay = togglePlay;
+
+  paintTime();
+})();
+</script>
+</body>
+</html>

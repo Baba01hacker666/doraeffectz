@@ -27,11 +27,12 @@ class CompactControlAccessibilityContractTest {
     }
 
     @Test
-    fun editor_search_action_uses_the_shared_touch_target_token() {
+    fun editor_search_action_is_reachable_from_the_overflow_menu() {
         val source = locate("app/src/main/java/com/doraeffectz/editor/ui/editor/EditorScreen.kt").readText()
 
-        assertTrue(source.contains("onClick = onSearch"))
-        assertTrue(source.contains("modifier = Modifier.size(TouchTarget.minimum)"))
+        assertTrue(source.contains("onSearch = viewModel::showCommandPalette"))
+        assertTrue(source.contains("Icons.Default.Search"))
+        assertTrue(source.contains(".size(48.dp)"))
     }
 
     @Test

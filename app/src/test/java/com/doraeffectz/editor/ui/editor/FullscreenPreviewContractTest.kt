@@ -23,7 +23,7 @@ class FullscreenPreviewContractTest {
         assertTrue(screen.contains("PredictiveBackHandler(enabled = canConsumeEditorBack)"))
         assertTrue(screen.contains("isImmersivePreview ->"))
         assertTrue(screen.contains("isFullscreenPreview = isImmersivePreview"))
-        assertTrue(screen.contains("if (hasClips || hasOpenPanel || isImmersivePreview) Box"))
+        assertTrue(screen.contains("modifier = editorPreviewModifier("))
         assertTrue(screen.contains("Modifier.fillMaxSize()"))
         assertTrue(preview.contains("Icons.Default.Fullscreen"))
         assertTrue(preview.contains("Icons.Default.FullscreenExit"))

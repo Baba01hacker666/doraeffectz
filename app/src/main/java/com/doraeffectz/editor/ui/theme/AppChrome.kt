@@ -101,7 +101,7 @@ fun DoraeffectzPrimaryButton(
         animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
         label = "primaryButtonColor"
     )
-    val buttonShape = RoundedCornerShape(Radius.md)
+    val buttonShape = RoundedCornerShape(Radius.lg)
     val buttonScale by animateFloatAsState(
         targetValue = if (enabled && pressed) 0.985f else 1f,
         animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
@@ -186,7 +186,7 @@ fun DoraeffectzSecondaryButton(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        shape = RoundedCornerShape(Radius.md),
+        shape = RoundedCornerShape(Radius.lg),
         border = BorderStroke(1.dp, borderColor),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = containerColor,
@@ -337,13 +337,17 @@ fun DoraeffectzChromeIconButton(
     val colors = LocalDoraeffectzColors.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val resolvedContainer = if (containerColor == Color.Unspecified) colors.panelHighest else containerColor
-    val resolvedBorder = if (borderColor == Color.Unspecified) colors.cardStroke else borderColor
-    val resolvedTint = if (tint == Color.Unspecified) colors.subtext else tint
+    val resolvedContainer = if (containerColor == Color.Unspecified) Color.Transparent else containerColor
+    val resolvedBorder = if (borderColor == Color.Unspecified) Color.Transparent else borderColor
+    val resolvedTint = if (tint == Color.Unspecified) colors.subtextStrong else tint
     val animatedContainer by animateColorAsState(
         targetValue = when {
             !enabled -> colors.panelRaised.copy(alpha = 0.46f)
-            pressed -> resolvedContainer.copy(alpha = if (colors.highContrast) 1f else 0.88f)
+            pressed -> if (containerColor == Color.Unspecified) {
+                colors.panelRaised
+            } else {
+                resolvedContainer.copy(alpha = if (colors.highContrast) 1f else 0.88f)
+            }
             else -> resolvedContainer
         },
         animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
@@ -352,8 +356,13 @@ fun DoraeffectzChromeIconButton(
     val animatedBorder by animateColorAsState(
         targetValue = when {
             !enabled -> colors.cardStroke.copy(alpha = 0.46f)
-            pressed -> if (colors.highContrast) colors.cardStrokeStrong else resolvedTint.copy(alpha = 0.48f)
-            colors.highContrast && borderColor == Color.Unspecified -> colors.cardStrokeStrong
+            pressed -> if (borderColor == Color.Unspecified) {
+                Color.Transparent
+            } else if (colors.highContrast) {
+                colors.cardStrokeStrong
+            } else {
+                resolvedTint.copy(alpha = 0.48f)
+            }
             else -> resolvedBorder
         },
         animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),

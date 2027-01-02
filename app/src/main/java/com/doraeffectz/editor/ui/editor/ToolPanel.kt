@@ -2,10 +2,13 @@ package com.doraeffectz.editor.ui.editor
 
 import com.doraeffectz.editor.ui.theme.DoraeffectzAccents
 import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +36,7 @@ import com.doraeffectz.editor.R
 import com.doraeffectz.editor.model.*
 import com.doraeffectz.editor.ui.DoraeffectzTestTags
 import com.doraeffectz.editor.ui.theme.LocalDoraeffectzColors
+import com.doraeffectz.editor.ui.theme.Motion
 import com.doraeffectz.editor.ui.theme.Radius
 import com.doraeffectz.editor.ui.theme.TouchTarget
 import java.util.Locale
@@ -56,8 +60,7 @@ val projectTabs = listOf(
     TabItem("edit", Icons.Default.Edit, R.string.tool_tab_edit),
     TabItem("audio", Icons.Default.MusicNote, R.string.tool_tab_audio),
     TabItem("text", Icons.Default.Title, R.string.tool_tab_text),
-    TabItem("effects", Icons.Default.AutoFixHigh, R.string.tool_tab_effects),
-    TabItem("aspect", Icons.Default.AspectRatio, R.string.tool_tab_aspect),
+    TabItem("effects", Icons.Default.AutoFixHigh, R.string.tool_tab_fx),
     TabItem("project_tools", Icons.Default.GridView, R.string.editor_more)
 )
 
@@ -66,7 +69,6 @@ val clipTabs = listOf(
     TabItem("edit", Icons.Default.Edit, R.string.tool_tab_edit),
     TabItem("audio", Icons.Default.MusicNote, R.string.tool_tab_audio),
     TabItem("text", Icons.Default.Title, R.string.tool_tab_text),
-    TabItem("color", Icons.Default.Palette, R.string.tool_tab_color),
     TabItem("effects", Icons.Default.AutoFixHigh, R.string.tool_tab_fx),
     TabItem("more", Icons.Default.GridView, R.string.editor_more)
 )
@@ -117,6 +119,7 @@ private val projectTextSubMenu = textSubMenu.filterNot { it.id == "captions" }
 // persistent rail stays stable and scannable at six categories.
 private val clipMoreSubMenu = listOf(
     SubMenuItem("back", Icons.AutoMirrored.Filled.ArrowBack, R.string.back),
+    SubMenuItem("color_grade", Icons.Default.Palette, R.string.tool_tab_color),
     SubMenuItem("speed", Icons.Default.Speed, R.string.tool_tab_speed),
     SubMenuItem("transform", Icons.Default.Transform, R.string.tool_submenu_transform),
     SubMenuItem("keyframes", Icons.Default.Timeline, R.string.tool_keyframes),
@@ -129,11 +132,7 @@ private val clipMoreSubMenu = listOf(
 )
 
 internal fun visibleClipTabs(editorMode: EditorMode): List<TabItem> =
-    if (editorMode == EditorMode.EASY) {
-        clipTabs.filter { it.id in setOf("edit", "audio", "text", "effects", "more") }
-    } else {
-        clipTabs
-    }
+    clipTabs.filter { it.id in setOf("edit", "audio", "text", "effects", "more") }
 
 internal fun projectTextActionIds(): Set<String> = projectTextSubMenu.mapTo(mutableSetOf()) { it.id }
 
@@ -168,6 +167,7 @@ private val clipAiSubMenu = listOf(
 
 // Project mode — Tools tab sub-menu
 private val projectToolsSubMenu = listOf(
+    SubMenuItem("aspect", Icons.Default.AspectRatio, R.string.tool_tab_aspect),
     SubMenuItem("audio_mixer", Icons.Default.Equalizer, R.string.tool_audio_mixer),
     SubMenuItem("beat_detect", Icons.Default.GraphicEq, R.string.tool_beat_detect),
     SubMenuItem("auto_duck", Icons.Default.RecordVoiceOver, R.string.tool_auto_duck),
@@ -191,7 +191,9 @@ private val projectToolsSubMenu = listOf(
     SubMenuItem("project_inspector", Icons.Default.Info, R.string.tool_project_inspector)
 )
 
-// --- Bottom tool area (tab bar + contextual sub-menu grids) ---
+// --- Bottom tool rail (5 equal tools + contextual slim action rows) ---
+
+private val ToolRailHeight = 60.dp
 
 @Composable
 fun BottomToolArea(
@@ -206,12 +208,10 @@ fun BottomToolArea(
     editorMode: EditorMode = EditorMode.PRO,
     compactLocked: Boolean = false
 ) {
+    val semanticColors = LocalDoraeffectzColors.current
     val isClipMode = selectedClipId != null
 
-    val visibleProjectTabs = if (editorMode == EditorMode.EASY) {
-        projectTabs.filter { it.id in setOf("edit", "audio", "text", "effects") }
-    } else projectTabs
-
+    val visibleProjectTabs = projectTabs
     val visibleClipTabs = visibleClipTabs(editorMode)
 
     val tabs = if (isClipMode) visibleClipTabs else visibleProjectTabs
@@ -229,8 +229,6 @@ fun BottomToolArea(
         !isClipMode && activeTabId == "project_tools" -> projectToolsSubMenu
         isClipMode && activeTabId == "edit" -> clipEditSubMenu
         isClipMode && activeTabId == "text" -> textSubMenu
-        isClipMode && activeTabId == "transform" -> clipMotionSubMenu
-        isClipMode && activeTabId == "ai" -> clipAiSubMenu
         isClipMode && activeTabId == "more" -> clipMoreSubMenu
         else -> null
     }
@@ -242,18 +240,34 @@ fun BottomToolArea(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(max = if (compactLocked || subMenuItems == null) 64.dp else 126.dp)
+            .background(semanticColors.background)
     ) {
-        // Sub-menu grid (slides up above tab bar)
+        // Contextual action rows sit above the rail and only scroll when long.
         if (!compactLocked) {
             AnimatedVisibility(
                 visible = subMenuItems != null,
-                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+                enter = slideInVertically(
+                    animationSpec = tween(Motion.DurationStandard, easing = Motion.DecelerateEasing),
+                    initialOffsetY = { it }
+                ),
+                exit = slideOutVertically(
+                    animationSpec = tween(Motion.DurationFast, easing = Motion.AccelerateEasing),
+                    targetOffsetY = { it }
+                )
             ) {
                 subMenuItems?.let { items ->
-                    Column {
-                        SubMenuGrid(
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(semanticColors.panel)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(semanticColors.cardStroke)
+                        )
+                        SubMenuList(
                             items = items,
                             onItemSelected = { itemId ->
                                 onAction(itemId)
@@ -266,7 +280,6 @@ fun BottomToolArea(
                                 }
                             }
                         )
-                        // Text overlay list when text tab active
                         if (!isClipMode && activeTabId == "text" && textOverlays.isNotEmpty()) {
                             TextOverlayList(
                                 overlays = textOverlays,
@@ -279,10 +292,9 @@ fun BottomToolArea(
             }
         }
 
-        // Tab bar
         BottomTabBar(
             tabs = tabs,
-            activeTabId = activeTabId ?: "edit",
+            activeTabId = activeTabId ?: if (isClipMode) "edit" else null,
             onTabTapped = { tabId ->
                 when (tabId) {
                     "back" -> {
@@ -309,7 +321,6 @@ fun BottomToolArea(
                         onAction("speed")
                     }
                     "transform" -> {
-                        // Clip mode: show Motion sub-menu (Transform, Keyframes, Masks, Blend, PiP, Chroma)
                         if (isClipMode) {
                             activeTabId = if (activeTabId == "transform") null else "transform"
                         } else {
@@ -337,7 +348,6 @@ fun BottomToolArea(
                         onAction("aspect")
                     }
                     "project_tools" -> {
-                        // Project mode: show Tools sub-menu (Audio Mixer, Beat Detect, etc.)
                         activeTabId = if (activeTabId == "project_tools") null else "project_tools"
                     }
                     "more" -> {
@@ -357,89 +367,32 @@ private fun BottomTabBar(
     modifier: Modifier = Modifier
 ) {
     val semanticColors = LocalDoraeffectzColors.current
-    val colors = LocalDoraeffectzColors.current
-    Surface(
-        color = colors.background,
-        shape = RoundedCornerShape(topStart = Radius.sm, topEnd = Radius.sm),
-        border = BorderStroke(1.dp, colors.cardStroke.copy(alpha = 0.72f)),
-        modifier = modifier.fillMaxWidth()
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(semanticColors.background)
     ) {
-        BoxWithConstraints(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 3.dp)
+                .height(1.dp)
+                .background(semanticColors.cardStroke)
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(ToolRailHeight)
+                .padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            val fitAllTabs = tabs.size <= 6
-            val compactItem = maxWidth < 390.dp
-
-            if (fitAllTabs) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    tabs.forEach { tab ->
-                        BottomTabBarItem(
-                            tab = tab,
-                            isActive = activeTabId == tab.id,
-                            compact = compactItem,
-                            onClick = { onTabTapped(tab.id) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            } else {
-                val listState = rememberLazyListState()
-                val tabWidth = if (compactItem) 60.dp else 68.dp
-                val canScrollBackward by remember {
-                    derivedStateOf {
-                        listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
-                    }
-                }
-                val canScrollForward by remember {
-                    derivedStateOf {
-                        val layoutInfo = listState.layoutInfo
-                        val lastVisibleItem = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                        lastVisibleItem < layoutInfo.totalItemsCount - 1
-                    }
-                }
-
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    LazyRow(
-                        state = listState,
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        contentPadding = PaddingValues(start = 4.dp, end = 18.dp)
-                    ) {
-                        items(tabs, key = { it.id }) { tab ->
-                            BottomTabBarItem(
-                                tab = tab,
-                                isActive = activeTabId == tab.id,
-                                compact = compactItem,
-                                onClick = { onTabTapped(tab.id) },
-                                modifier = Modifier.width(tabWidth)
-                            )
-                        }
-                    }
-
-                    if (canScrollBackward) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .width(18.dp)
-                                .background(semanticColors.panel.copy(alpha = 0.86f))
-                        )
-                    }
-
-                    if (canScrollForward) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .fillMaxHeight()
-                                .width(18.dp)
-                                .background(semanticColors.panel.copy(alpha = 0.86f))
-                        )
-                    }
-                }
+            tabs.forEach { tab ->
+                BottomTabBarItem(
+                    tab = tab,
+                    isActive = activeTabId == tab.id,
+                    onClick = { onTabTapped(tab.id) },
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
@@ -449,48 +402,31 @@ private fun BottomTabBar(
 private fun BottomTabBarItem(
     tab: TabItem,
     isActive: Boolean,
-    compact: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val semanticColors = LocalDoraeffectzColors.current
-    val colors = LocalDoraeffectzColors.current
     val isBack = tab.id == "back"
+    val isAudio = tab.id == "audio"
     val tabLabel = if (tab.labelRes != 0) stringResource(tab.labelRes) else ""
     val itemDescription = if (isBack) stringResource(R.string.back) else tabLabel
-    val itemShape = RoundedCornerShape(Radius.xs)
-    val iconSize = if (compact) 19.dp else 20.dp
-    val labelSlotHeight = 15.dp
-    val itemHeight = if (compact) 50.dp else 54.dp
-    val itemBorderColor by animateColorAsState(
+    val itemShape = RoundedCornerShape(Radius.md)
+    val tintColor by animateColorAsState(
         targetValue = when {
-            isBack -> semanticColors.cardStroke.copy(alpha = 0.38f)
-            else -> Color.Transparent
+            isActive -> semanticColors.text
+            isAudio -> semanticColors.accent
+            else -> semanticColors.overlayStrong
         },
-        label = "toolTabItemBorder"
+        label = "toolRailTint"
     )
-    val itemContainerColor by animateColorAsState(
-        targetValue = when {
-            isBack -> semanticColors.panelRaised.copy(alpha = 0.42f)
-            else -> Color.Transparent
-        },
-        label = "toolTabItemContainer"
-    )
-    val iconTint by animateColorAsState(
-        targetValue = when {
-            isActive && !isBack -> colors.accent
-            isBack -> semanticColors.text
-            else -> semanticColors.subtext
-        },
-        label = "toolTabIconTint"
-    )
-    val labelColor by animateColorAsState(
-        targetValue = if (isActive && !isBack) colors.accent else semanticColors.subtext,
-        label = "toolTabLabelColor"
+    val containerColor by animateColorAsState(
+        targetValue = if (isActive) semanticColors.panel else Color.Transparent,
+        label = "toolRailContainer"
     )
 
     Column(
         modifier = modifier
+            .fillMaxHeight()
             .clip(itemShape)
             .selectable(
                 selected = isActive,
@@ -499,113 +435,89 @@ private fun BottomTabBarItem(
             )
             .testTag(DoraeffectzTestTags.EDITOR_TOOL_TAB_PREFIX + tab.id)
             .semantics { contentDescription = itemDescription }
-            .defaultMinSize(minWidth = TouchTarget.minimum)
-            .height(itemHeight)
-            .background(itemContainerColor)
-            .border(BorderStroke(1.dp, itemBorderColor), itemShape)
-            .padding(vertical = 2.dp, horizontal = 3.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .background(containerColor)
+            .padding(horizontal = 2.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .width(30.dp)
-                .height(2.dp)
-                .background(if (isActive && !isBack) colors.accent else Color.Transparent)
+        Icon(
+            tab.icon,
+            contentDescription = null,
+            tint = tintColor,
+            modifier = Modifier.size(19.dp)
         )
-        Spacer(modifier = Modifier.height(2.dp))
-        Box(
-            modifier = Modifier
-                .height(21.dp)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                tab.icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(iconSize)
+        Spacer(modifier = Modifier.height(4.dp))
+        if (tabLabel.isNotEmpty()) {
+            Text(
+                text = tabLabel.uppercase(Locale.getDefault()),
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                fontSize = 8.5.sp,
+                letterSpacing = 0.5.sp,
+                color = tintColor,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-        }
-
-        Spacer(modifier = Modifier.height(1.dp))
-        Box(
-            modifier = Modifier.height(labelSlotHeight),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            if (tabLabel.isNotEmpty()) {
-                Text(
-                    text = tabLabel,
-                    fontSize = if (compact) 10.sp else 11.sp,
-                    color = labelColor,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    lineHeight = if (compact) 11.sp else 12.sp,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
     }
 }
 
 @Composable
-private fun SubMenuGrid(
+private fun SubMenuList(
     items: List<SubMenuItem>,
     onItemSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
     disabledIds: Set<String> = emptySet()
 ) {
     val semanticColors = LocalDoraeffectzColors.current
-    Surface(
-        color = semanticColors.panel,
-        shape = RoundedCornerShape(topStart = Radius.sm, topEnd = Radius.sm),
-        border = BorderStroke(1.dp, semanticColors.cardStroke.copy(alpha = 0.72f)),
-        modifier = modifier.fillMaxWidth()
+    LazyColumn(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(DoraeffectzTestTags.EDITOR_TOOL_ACTION_LIST)
+            .heightIn(max = 204.dp),
+        contentPadding = PaddingValues(horizontal = 10.dp)
     ) {
-        LazyRow(
-            modifier = Modifier
-                .testTag(DoraeffectzTestTags.EDITOR_TOOL_ACTION_LIST)
-                .height(62.dp),
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            items(items, key = { it.id }) { item ->
-                val isDisabled = item.id in disabledIds
-                val itemLabel = stringResource(item.labelRes)
-                val itemAccent = if (isDisabled) semanticColors.overlay else LocalDoraeffectzColors.current.accent
-                Column(
+        itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+            val isDisabled = item.id in disabledIds
+            val itemLabel = stringResource(item.labelRes)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(Radius.sm))
+                    .clickable(enabled = !isDisabled) { onItemSelected(item.id) }
+                    .testTag(DoraeffectzTestTags.EDITOR_TOOL_ACTION_PREFIX + item.id)
+                    .semantics {
+                        contentDescription = itemLabel
+                        if (isDisabled) disabled()
+                    }
+                    .alpha(if (isDisabled) 0.42f else 1f)
+                    .padding(horizontal = 2.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    item.icon,
+                    contentDescription = null,
+                    tint = semanticColors.subtext,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = itemLabel,
+                    fontSize = 13.5.sp,
+                    color = semanticColors.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (index < items.lastIndex) {
+                Box(
                     modifier = Modifier
-                        .width(72.dp)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(Radius.xs))
-                        .clickable(enabled = !isDisabled) { onItemSelected(item.id) }
-                        .testTag(DoraeffectzTestTags.EDITOR_TOOL_ACTION_PREFIX + item.id)
-                        .semantics {
-                            contentDescription = itemLabel
-                            if (isDisabled) disabled()
-                        }
-                        .background(if (isDisabled) Color.Transparent else itemAccent.copy(alpha = 0.08f))
-                        .alpha(if (isDisabled) 0.42f else 1f)
-                        .padding(horizontal = 4.dp, vertical = 3.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        item.icon,
-                        contentDescription = null,
-                        tint = if (isDisabled) semanticColors.subtext else itemAccent,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = itemLabel,
-                        fontSize = 10.sp,
-                        color = semanticColors.subtext,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        lineHeight = 11.sp,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(semanticColors.cardStroke)
+                )
             }
         }
     }

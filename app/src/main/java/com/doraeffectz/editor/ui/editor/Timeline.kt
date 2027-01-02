@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
@@ -69,9 +70,12 @@ import kotlinx.coroutines.launch
 private const val BASE_SCALE = 0.15f // pixels per ms at zoom 1.0
 
 private fun timelineTrackHeight(track: Track, compact: Boolean): Dp = when {
-    track.isCollapsed -> if (compact) 56.dp else 64.dp
-    compact -> track.trackHeight.coerceAtLeast(108).dp
-    else -> track.trackHeight.coerceAtLeast(120).dp
+    track.isCollapsed -> if (compact) 56.dp else 60.dp
+    track.type == TrackType.TEXT -> if (compact) 60.dp else 64.dp
+    track.type == TrackType.AUDIO -> if (compact) 60.dp else 64.dp
+    track.type == TrackType.OVERLAY -> if (compact) 60.dp else 68.dp
+    track.type == TrackType.ADJUSTMENT -> if (compact) 60.dp else 64.dp
+    else -> if (compact) 60.dp else 68.dp
 }
 
 @Composable
@@ -358,7 +362,7 @@ fun Timeline(
     val isCompactTimeline = screenWidth < 430.dp
     val density = LocalDensity.current
     val haptic = com.doraeffectz.editor.ui.theme.rememberUserHaptics()
-    val rulerHeight = if (isCompactTimeline) 24.dp else 28.dp
+    val rulerHeight = 16.dp
     val pixelsPerMs = zoomLevel * BASE_SCALE
     val coroutineScope = rememberCoroutineScope()
     val textMeasurer = rememberTextMeasurer()
@@ -414,9 +418,9 @@ fun Timeline(
     }
     // The compact rail uses single-character track marks, leaving the canvas
     // more room while retaining two full 48dp track targets.
-    val headerWidth = if (isCompactTimeline) 108.dp else 128.dp
-    val chromePadding = if (isCompactTimeline) 4.dp else 10.dp
-    val contentPadding = if (isCompactTimeline) 2.dp else 8.dp
+    val headerWidth = if (isCompactTimeline) 92.dp else 104.dp
+    val chromePadding = if (isCompactTimeline) 8.dp else 14.dp
+    val contentPadding = if (isCompactTimeline) 0.dp else 0.dp
     val trimHandleVisualWidth = 14.dp
     val trimHandleTouchWidth = 28.dp
     val videoTrackLabel = stringResource(R.string.editor_video_track)
@@ -486,6 +490,18 @@ fun Timeline(
             TrackType.OVERLAY -> overlayClipLabel
             TrackType.TEXT -> textClipLabel
             TrackType.ADJUSTMENT -> adjustmentClipLabel
+        }
+    }
+    val selectedClipLabel = selectedClipId?.let { id ->
+        val track = tracks.firstOrNull { candidate -> candidate.clips.any { it.id == id } }
+        val clip = track?.clips?.firstOrNull { it.id == id }
+        if (track != null && clip != null) {
+            formatTimelineClipName(
+                rawName = clip.sourceUri.lastPathSegment,
+                fallback = clipLabelForType(track.type)
+            )
+        } else {
+            null
         }
     }
 
@@ -690,130 +706,43 @@ fun Timeline(
             }
     }
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = semanticColors.background,
-        shape = RoundedCornerShape(Radius.sm),
-        border = BorderStroke(1.dp, semanticColors.cardStroke.copy(alpha = 0.72f))
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(semanticColors.backgroundMid)
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(semanticColors.background)
-        ) {
-            if (isCompactTimeline) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = chromePadding, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TimelineHeaderSummary(
-                        playheadMs = playheadMs,
-                        totalDurationMs = totalDurationMs,
-                        compact = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TimelineToolbarControls(
-                        compact = true,
-                        zoomLevel = zoomLevel,
-                        fitZoomLevel = fitZoomLevel,
-                        canSplitAtPlayhead = canSplitAtPlayhead,
-                        selectedClipId = selectedClipId,
-                        selectedTimelineRange = selectedTimelineRange,
-                        isRangeSelectionMode = isRangeSelectionMode,
-                        onZoomChanged = onZoomChanged,
-                        onScrollChanged = onScrollChanged,
-                        onSplitAtPlayhead = onSplitAtPlayhead,
-                        onDeleteSelectedClip = onDeleteSelectedClip,
-                        onBeginRangeSelection = onBeginRangeSelection,
-                        onCancelRangeSelection = onCancelRangeSelection,
-                        onMuteTimelineRange = onMuteTimelineRange,
-                        onAddMarker = onAddMarker,
-                        onCollapseAllTracks = onCollapseAllTracks,
-                        onExpandAllTracks = onExpandAllTracks,
-                        modifier = Modifier
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = chromePadding, top = chromePadding, end = chromePadding),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TimelineHeaderSummary(
-                        playheadMs = playheadMs,
-                        totalDurationMs = totalDurationMs,
-                        compact = false,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TimelineToolbarControls(
-                        compact = false,
-                        zoomLevel = zoomLevel,
-                        fitZoomLevel = fitZoomLevel,
-                        canSplitAtPlayhead = canSplitAtPlayhead,
-                        selectedClipId = selectedClipId,
-                        selectedTimelineRange = selectedTimelineRange,
-                        isRangeSelectionMode = isRangeSelectionMode,
-                        onZoomChanged = onZoomChanged,
-                        onScrollChanged = onScrollChanged,
-                        onSplitAtPlayhead = onSplitAtPlayhead,
-                        onDeleteSelectedClip = onDeleteSelectedClip,
-                        onBeginRangeSelection = onBeginRangeSelection,
-                        onCancelRangeSelection = onCancelRangeSelection,
-                        onMuteTimelineRange = onMuteTimelineRange,
-                        onAddMarker = onAddMarker,
-                        onCollapseAllTracks = onCollapseAllTracks,
-                        onExpandAllTracks = onExpandAllTracks,
-                    )
-                }
-            }
-
+                .height(1.dp)
+                .background(semanticColors.cardStroke)
+        )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = chromePadding, vertical = if (isCompactTimeline) 0.dp else 7.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = chromePadding, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (!isCompactTimeline) {
-                    val modeLabel = if (isTrimMode) {
-                        stringResource(R.string.timeline_mode_trim)
-                    } else {
-                        stringResource(R.string.timeline_mode_arrange)
-                    }
-                    val snapLabel = when {
-                        snapToBeat -> stringResource(R.string.settings_snap_beat)
-                        snapToMarker -> stringResource(R.string.settings_snap_markers)
-                        else -> null
-                    }
-                    Text(
-                        text = if (snapLabel != null) {
-                            stringResource(
-                                R.string.timeline_status_with_snap,
-                                modeLabel,
-                                (zoomLevel * 100f).roundToInt(),
-                                markerCountLabel,
-                                snapLabel,
-                            )
-                        } else {
-                            stringResource(
-                                R.string.timeline_status,
-                                modeLabel,
-                                (zoomLevel * 100f).roundToInt(),
-                                markerCountLabel,
-                            )
-                        },
-                        color = if (isTrimMode) DoraeffectzAccents.Peach else semanticColors.subtext,
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
+                TimelineToolbarControls(
+                    compact = true,
+                    zoomLevel = zoomLevel,
+                    fitZoomLevel = fitZoomLevel,
+                    canSplitAtPlayhead = canSplitAtPlayhead,
+                    selectedClipId = selectedClipId,
+                    selectedTimelineRange = selectedTimelineRange,
+                    isRangeSelectionMode = isRangeSelectionMode,
+                    onZoomChanged = onZoomChanged,
+                    onScrollChanged = onScrollChanged,
+                    onSplitAtPlayhead = onSplitAtPlayhead,
+                    onDeleteSelectedClip = onDeleteSelectedClip,
+                    onBeginRangeSelection = onBeginRangeSelection,
+                    onCancelRangeSelection = onCancelRangeSelection,
+                    onMuteTimelineRange = onMuteTimelineRange,
+                    onAddMarker = onAddMarker,
+                    onCollapseAllTracks = onCollapseAllTracks,
+                    onExpandAllTracks = onExpandAllTracks,
+                    modifier = Modifier.weight(1f)
+                )
             }
 
             if (isTrimMode && selectedClipId != null) {
@@ -884,38 +813,28 @@ fun Timeline(
                     // cap, the tracks scroll vertically instead of clipping
                     // behind the tool rail.
                     .verticalScroll(rememberScrollState())
-                    .padding(start = contentPadding, end = contentPadding, top = contentPadding, bottom = contentPadding)
+                    .padding(horizontal = chromePadding, vertical = 4.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .width(headerWidth)
-                        .padding(end = if (isCompactTimeline) 4.dp else 8.dp)
+                        .padding(end = 6.dp)
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(rulerHeight)
-                            .padding(horizontal = if (isCompactTimeline) 4.dp else 8.dp),
+                            .padding(horizontal = 2.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text(
-                                text = stringResource(R.string.timeline_tracks_label),
-                                color = semanticColors.text,
-                                style = if (isCompactTimeline) {
-                                    MaterialTheme.typography.labelMedium
-                                } else {
-                                    MaterialTheme.typography.labelLarge
-                                }
-                            )
-                            if (!isCompactTimeline) {
-                                Text(
-                                    text = totalClipLabel,
-                                    color = semanticColors.subtext,
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            }
-                        }
+                        Text(
+                            text = stringResource(R.string.timeline_tracks_label),
+                            color = semanticColors.overlayStrong,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            fontSize = 8.sp,
+                            letterSpacing = 0.4.sp,
+                            maxLines = 1
+                        )
                     }
 
                     tracks.forEach { track ->
@@ -955,8 +874,8 @@ fun Timeline(
                                     .fillMaxWidth()
                                     .height(currentTrackHeight)
                                     .padding(bottom = 4.dp),
-                                color = semanticColors.onAccent.copy(alpha = 0.98f),
-                                shape = RoundedCornerShape(Radius.sm),
+                                color = semanticColors.panel,
+                                shape = RoundedCornerShape(Radius.xs),
                                 border = BorderStroke(
                                     1.dp,
                                     if (track.id == selectedTrackId) {
@@ -969,14 +888,13 @@ fun Timeline(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(trackColor.copy(alpha = 0.06f))
                                 ) {
                                     Column(
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .padding(
-                                                horizontal = if (isCompactTimeline) 4.dp else 9.dp,
-                                                vertical = if (isCompactTimeline) 3.dp else if (track.isCollapsed) 6.dp else 7.dp
+                                                horizontal = if (isCompactTimeline) 4.dp else 6.dp,
+                                                vertical = if (isCompactTimeline) 2.dp else 4.dp
                                             ),
                                         verticalArrangement = Arrangement.Center
                                     ) {
@@ -984,20 +902,14 @@ fun Timeline(
                                             modifier = Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Surface(
-                                                color = trackColor.copy(alpha = 0.14f),
-                                                shape = RoundedCornerShape(Radius.xs)
-                                            ) {
-                                                Icon(
-                                                    imageVector = trackIcon(track.type),
-                                                    contentDescription = null,
-                                                    tint = trackColor,
-                                                    modifier = Modifier
-                                                        .padding(if (isCompactTimeline) 4.dp else 7.dp)
-                                                        .size(if (isCompactTimeline) 12.dp else 14.dp)
-                                                )
-                                            }
-                                            Spacer(modifier = Modifier.width(if (isCompactTimeline) 4.dp else 8.dp))
+                                            Icon(
+                                                imageVector = trackIcon(track.type),
+                                                contentDescription = null,
+                                                tint = trackColor,
+                                                modifier = Modifier
+                                                    .size(if (isCompactTimeline) 12.dp else 13.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = if (isCompactTimeline) {
@@ -1009,12 +921,10 @@ fun Timeline(
                                                             track.index + 1,
                                                         )
                                                     },
-                                                    color = semanticColors.text,
-                                                    style = if (isCompactTimeline) {
-                                                        MaterialTheme.typography.labelLarge
-                                                    } else {
-                                                        MaterialTheme.typography.labelLarge
-                                                    },
+                                                    color = semanticColors.subtextStrong,
+                                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                                    fontSize = 8.5.sp,
+                                                    letterSpacing = 0.4.sp,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                     modifier = if (isCompactTimeline) {
@@ -1025,73 +935,81 @@ fun Timeline(
                                                         Modifier
                                                     },
                                                 )
-                                                if (!isCompactTimeline) {
+                                                if (!isCompactTimeline && !track.isCollapsed) {
                                                     Text(
                                                         text = trackSummary,
-                                                        color = semanticColors.subtext,
-                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = semanticColors.overlayStrong,
+                                                        fontSize = 8.sp,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
                                                 }
                                             }
-                                            TimelineMiniIconButton(
-                                                icon = if (track.isCollapsed) {
-                                                    Icons.AutoMirrored.Filled.KeyboardArrowRight
-                                                } else {
-                                                    Icons.Default.KeyboardArrowDown
-                                                },
-                                                contentDescription = stringResource(
-                                                    if (track.isCollapsed) R.string.track_expand else R.string.track_collapse
-                                                ),
-                                                active = true,
-                                                accent = trackColor,
-                                                compact = true,
-                                                onClick = { onToggleTrackCollapsed(track.id) }
-                                            )
-                                        }
-
-                                        if (!track.isCollapsed) {
-                                            Spacer(modifier = Modifier.height(if (isCompactTimeline) 2.dp else 6.dp))
-                                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                if (track.type == TrackType.AUDIO) {
-                                                    TimelineMiniIconButton(
-                                                        icon = if (track.isMuted) {
-                                                            Icons.AutoMirrored.Filled.VolumeOff
-                                                        } else {
-                                                            Icons.AutoMirrored.Filled.VolumeUp
+                                            Box {
+                                                TimelineMiniIconButton(
+                                                    icon = Icons.Default.MoreHoriz,
+                                                    contentDescription = stringResource(R.string.timeline_track_more_options),
+                                                    active = false,
+                                                    accent = trackColor,
+                                                    compact = true,
+                                                    onClick = { trackMenuExpanded = true }
+                                                )
+                                                DropdownMenu(
+                                                    expanded = trackMenuExpanded,
+                                                    onDismissRequest = { trackMenuExpanded = false },
+                                                    containerColor = semanticColors.panelHighest,
+                                                    shape = RoundedCornerShape(Radius.md)
+                                                ) {
+                                                    DropdownMenuItem(
+                                                        text = { Text(stringResource(if (track.isCollapsed) R.string.track_expand else R.string.track_collapse)) },
+                                                        leadingIcon = {
+                                                            Icon(
+                                                                if (track.isCollapsed) {
+                                                                    Icons.AutoMirrored.Filled.KeyboardArrowRight
+                                                                } else {
+                                                                    Icons.Default.KeyboardArrowDown
+                                                                },
+                                                                contentDescription = null,
+                                                            )
                                                         },
-                                                        contentDescription = stringResource(R.string.timeline_toggle_mute),
-                                                        active = !track.isMuted,
-                                                        accent = trackColor,
-                                                        compact = true,
-                                                        onClick = { onToggleTrackMute(track.id) }
+                                                        onClick = {
+                                                            trackMenuExpanded = false
+                                                            onToggleTrackCollapsed(track.id)
+                                                        },
                                                     )
-                                                } else {
-                                                    TimelineMiniIconButton(
-                                                        icon = if (track.isVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                                        contentDescription = stringResource(R.string.timeline_toggle_visibility),
-                                                        active = track.isVisible,
-                                                        accent = trackColor,
-                                                        compact = true,
-                                                        onClick = { onToggleTrackVisible(track.id) }
-                                                    )
-                                                }
-                                                Box {
-                                                    TimelineMiniIconButton(
-                                                        icon = Icons.Default.MoreHoriz,
-                                                        contentDescription = stringResource(R.string.timeline_track_more_options),
-                                                        active = false,
-                                                        accent = trackColor,
-                                                        compact = true,
-                                                        onClick = { trackMenuExpanded = true }
-                                                    )
-                                                    DropdownMenu(
-                                                        expanded = trackMenuExpanded,
-                                                        onDismissRequest = { trackMenuExpanded = false },
-                                                        containerColor = semanticColors.panelHighest,
-                                                        shape = RoundedCornerShape(Radius.md)
-                                                    ) {
+                                                    if (track.type == TrackType.AUDIO) {
+                                                        DropdownMenuItem(
+                                                            text = { Text(stringResource(R.string.timeline_toggle_mute)) },
+                                                            leadingIcon = {
+                                                                Icon(
+                                                                    if (track.isMuted) {
+                                                                        Icons.AutoMirrored.Filled.VolumeOff
+                                                                    } else {
+                                                                        Icons.AutoMirrored.Filled.VolumeUp
+                                                                    },
+                                                                    contentDescription = null,
+                                                                )
+                                                            },
+                                                            onClick = {
+                                                                trackMenuExpanded = false
+                                                                onToggleTrackMute(track.id)
+                                                            },
+                                                        )
+                                                    } else {
+                                                        DropdownMenuItem(
+                                                            text = { Text(stringResource(R.string.timeline_toggle_visibility)) },
+                                                            leadingIcon = {
+                                                                Icon(
+                                                                    if (track.isVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                                                    contentDescription = null,
+                                                                )
+                                                            },
+                                                            onClick = {
+                                                                trackMenuExpanded = false
+                                                                onToggleTrackVisible(track.id)
+                                                            },
+                                                        )
+                                                    }
                                                         DropdownMenuItem(
                                                             text = { Text(stringResource(R.string.timeline_toggle_lock)) },
                                                             leadingIcon = {
@@ -1295,14 +1213,12 @@ fun Timeline(
                             }
                         }
                     }
-                }
 
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(Radius.sm))
-                        .background(semanticColors.surfaceBase)
-                        .border(1.dp, semanticColors.cardStroke.copy(alpha = 0.6f), RoundedCornerShape(Radius.sm))
+                        .clip(RoundedCornerShape(Radius.xs))
+                        .background(semanticColors.backgroundMid)
                         .clipToBounds()
                         .onSizeChanged {
                             timelineWidthPx = it.width.toFloat()
@@ -1463,9 +1379,9 @@ fun Timeline(
                                 width = size.width,
                                 height = size.height,
                                 textMeasurer = textMeasurer,
-                                labelColor = semanticColors.subtext,
-                                majorTickColor = semanticColors.overlayStrong,
-                                minorTickColor = semanticColors.overlay,
+                                labelColor = semanticColors.overlayStrong,
+                                majorTickColor = semanticColors.cardStrokeStrong,
+                                minorTickColor = semanticColors.cardStroke,
                             )
 
                             // Draw timeline marker flags
@@ -1530,11 +1446,11 @@ fun Timeline(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(currentTrackHeight)
-                                .background(trackColor.copy(alpha = 0.03f))
+                                .background(semanticColors.panel.copy(alpha = 0.72f))
                                 .border(
                                     width = 0.5.dp,
-                                    color = semanticColors.surfaceLow.copy(alpha = 0.5f),
-                                    shape = RoundedCornerShape(0.dp)
+                                    color = semanticColors.cardStroke.copy(alpha = 0.45f),
+                                    shape = RoundedCornerShape(Radius.xs)
                                 )
                                 .pointerInput(track.id, track.type) {
                                     detectTapGestures(
@@ -2559,12 +2475,12 @@ fun Timeline(
                                 Canvas(
                                     modifier = Modifier
                                         .offset(x = with(density) { playheadPx.toDp() })
-                                        .width(2.dp)
+                                        .width(1.dp)
                                         .fillMaxHeight()
                                 ) {
                                     drawRect(
-                                        color = DoraeffectzAccents.Sky,
-                                        size = Size(2f * density.density, size.height)
+                                        color = semanticColors.accent,
+                                        size = Size(1f * density.density, size.height)
                                     )
                                 }
                             }
@@ -2578,22 +2494,40 @@ fun Timeline(
                 if (playheadPx >= 0) {
                     Canvas(
                         modifier = Modifier
-                            .offset(x = with(density) { (playheadPx - 6).toDp() })
-                            .size(12.dp, rulerHeight)
+                            .offset(x = with(density) { (playheadPx - 4).toDp() })
+                            .size(9.dp, 9.dp)
                     ) {
-                        // Triangle playhead
-                        val path = Path().apply {
-                            moveTo(size.width / 2, size.height)
-                            lineTo(0f, 0f)
-                            lineTo(size.width, 0f)
-                            close()
-                        }
-                        drawPath(path, DoraeffectzAccents.Sky)
+                        drawRect(color = semanticColors.accent)
                     }
                 }
             }
-        }
-    }
+
+                    if (totalDurationMs == 0L) {
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(start = 28.dp, top = rulerHeight + 30.dp, end = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = null,
+                                tint = semanticColors.overlayStrong,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.editor_timeline_empty_hint),
+                                color = semanticColors.overlayStrong,
+                                fontSize = 11.5.sp,
+                                lineHeight = 15.5.sp,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
 
             // Viewport overview / mini-scroll. Full-project-duration strip showing
             // clip footprints + the current viewport window. Tap-to-seek and
@@ -2612,6 +2546,118 @@ fun Timeline(
                     onScrollTo = { newOffsetMs -> onScrollChanged(newOffsetMs.coerceAtLeast(0L)) }
                 )
             }
+
+            // Timeline footer — selection readout plus the two primary timeline edits.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = chromePadding, vertical = 4.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(semanticColors.cardStroke)
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = chromePadding, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val metaText = if (selectedClipLabel != null) {
+                    val formatted = stringResource(
+                        R.string.editor_timeline_clip_meta,
+                        selectedClipLabel,
+                        formatPreviewTimecode(playheadMs)
+                    )
+                    buildAnnotatedString {
+                        withStyle(
+                            SpanStyle(
+                                color = semanticColors.text,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        ) {
+                            append(formatted.take(selectedClipLabel.length))
+                        }
+                        append(formatted.drop(selectedClipLabel.length))
+                    }
+                } else {
+                    buildAnnotatedString {
+                        append(stringResource(R.string.editor_timeline_no_clip_selected))
+                    }
+                }
+                Text(
+                    text = metaText,
+                    color = semanticColors.subtext,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                TimelineFooterAction(
+                    enabled = canSplitAtPlayhead,
+                    onClick = onSplitAtPlayhead
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ContentCut,
+                        contentDescription = null,
+                        tint = semanticColors.subtext,
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.tool_split),
+                        color = semanticColors.subtext,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        fontSize = 9.sp,
+                        letterSpacing = 0.4.sp
+                    )
+                }
+                TimelineFooterAction(
+                    enabled = selectedClipId != null,
+                    onClick = onDeleteSelectedClip
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.timeline_clip_action_delete),
+                        tint = semanticColors.subtext,
+                        modifier = Modifier.size(12.dp)
+                    )
+                }
+            }
         }
+    }
+
+@Composable
+private fun TimelineFooterAction(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val semanticColors = LocalDoraeffectzColors.current
+    Box(
+        modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            modifier = Modifier
+                .defaultMinSize(minHeight = 30.dp)
+                .clip(RoundedCornerShape(Radius.sm))
+                .background(semanticColors.panel)
+                .border(1.dp, semanticColors.cardStroke, RoundedCornerShape(Radius.sm))
+                .padding(horizontal = 9.dp)
+                .alpha(if (enabled) 1f else 0.45f),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content
+        )
     }
 }

@@ -1,14 +1,19 @@
 package com.doraeffectz.editor.ui.projects
 
-import androidx.compose.foundation.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.doraeffectz.editor.ui.icons.Icons
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,105 +26,37 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.doraeffectz.editor.R
 import com.doraeffectz.editor.engine.UserTemplate
-import com.doraeffectz.editor.model.*
+import com.doraeffectz.editor.model.AspectRatio
 import com.doraeffectz.editor.ui.DoraeffectzTestTags
+import com.doraeffectz.editor.ui.icons.Icons
 import com.doraeffectz.editor.ui.theme.DoraeffectzAccents
-import com.doraeffectz.editor.ui.theme.LocalDoraeffectzColors
 import com.doraeffectz.editor.ui.theme.DoraeffectzChromeIconButton
 import com.doraeffectz.editor.ui.theme.DoraeffectzDialogIcon
-import com.doraeffectz.editor.ui.theme.DoraeffectzMetricPill
-import com.doraeffectz.editor.ui.theme.DoraeffectzSectionHeader
+import com.doraeffectz.editor.ui.theme.DoraeffectzPrimaryButton
 import com.doraeffectz.editor.ui.theme.DoraeffectzSecondaryButton
+import com.doraeffectz.editor.ui.theme.LocalDoraeffectzColors
 import com.doraeffectz.editor.ui.theme.Radius
 import com.doraeffectz.editor.ui.theme.Spacing
 
-data class ProjectTemplateUI(
-    val id: String,
-    val nameResId: Int,
-    val descriptionResId: Int,
-    val category: TemplateCategory,
-    val icon: ImageVector,
-    val accentColor: Color,
-    val aspectRatio: AspectRatio,
-    val tracks: List<TrackType>,
-    val suggestedDurationResId: Int
-)
+private const val NEW_PROJECT_NAME_MAX_CHARS = 80
 
-val projectTemplates = listOf(
-    ProjectTemplateUI(
-        id = "blank", nameResId = R.string.template_blank_name, descriptionResId = R.string.template_blank_desc,
-        category = TemplateCategory.BLANK, icon = Icons.Default.Add, accentColor = DoraeffectzAccents.Neutral,
-        aspectRatio = AspectRatio.RATIO_16_9, tracks = listOf(TrackType.VIDEO, TrackType.AUDIO),
-        suggestedDurationResId = R.string.template_blank_duration
-    ),
-    ProjectTemplateUI(
-        id = "vlog", nameResId = R.string.template_vlog_name, descriptionResId = R.string.template_vlog_desc,
-        category = TemplateCategory.VLOG, icon = Icons.Default.Videocam, accentColor = DoraeffectzAccents.Mauve,
-        aspectRatio = AspectRatio.RATIO_16_9,
-        tracks = listOf(TrackType.VIDEO, TrackType.VIDEO, TrackType.AUDIO, TrackType.TEXT),
-        suggestedDurationResId = R.string.template_vlog_duration
-    ),
-    ProjectTemplateUI(
-        id = "tutorial", nameResId = R.string.template_tutorial_name, descriptionResId = R.string.template_tutorial_desc,
-        category = TemplateCategory.TUTORIAL, icon = Icons.Default.School, accentColor = DoraeffectzAccents.Blue,
-        aspectRatio = AspectRatio.RATIO_16_9,
-        tracks = listOf(TrackType.VIDEO, TrackType.OVERLAY, TrackType.AUDIO, TrackType.TEXT),
-        suggestedDurationResId = R.string.template_tutorial_duration
-    ),
-    ProjectTemplateUI(
-        id = "short_tiktok", nameResId = R.string.template_short_tiktok_name, descriptionResId = R.string.template_short_tiktok_desc,
-        category = TemplateCategory.SHORT_FORM, icon = Icons.Default.PhoneAndroid, accentColor = DoraeffectzAccents.Red,
-        aspectRatio = AspectRatio.RATIO_9_16,
-        tracks = listOf(TrackType.VIDEO, TrackType.AUDIO, TrackType.TEXT),
-        suggestedDurationResId = R.string.template_short_tiktok_duration
-    ),
-    ProjectTemplateUI(
-        id = "short_reel", nameResId = R.string.template_reel_name, descriptionResId = R.string.template_reel_desc,
-        category = TemplateCategory.SHORT_FORM, icon = Icons.Default.CameraRoll, accentColor = DoraeffectzAccents.Peach,
-        aspectRatio = AspectRatio.RATIO_9_16,
-        tracks = listOf(TrackType.VIDEO, TrackType.AUDIO, TrackType.AUDIO, TrackType.TEXT),
-        suggestedDurationResId = R.string.template_reel_duration
-    ),
-    ProjectTemplateUI(
-        id = "cinematic", nameResId = R.string.template_cinematic_name, descriptionResId = R.string.template_cinematic_desc,
-        category = TemplateCategory.CINEMATIC, icon = Icons.Default.Movie, accentColor = DoraeffectzAccents.Yellow,
-        aspectRatio = AspectRatio.RATIO_21_9,
-        tracks = listOf(TrackType.VIDEO, TrackType.VIDEO, TrackType.AUDIO, TrackType.AUDIO, TrackType.TEXT),
-        suggestedDurationResId = R.string.template_cinematic_duration
-    ),
-    ProjectTemplateUI(
-        id = "slideshow", nameResId = R.string.template_slideshow_name, descriptionResId = R.string.template_slideshow_desc,
-        category = TemplateCategory.SLIDESHOW, icon = Icons.Default.PhotoLibrary, accentColor = DoraeffectzAccents.Green,
-        aspectRatio = AspectRatio.RATIO_16_9,
-        // No text track of its own: the editor adds its usual collapsed text lane, so a photo
-        // slideshow doesn't open with a full-height text row on top asking to be tapped (#54).
-        tracks = listOf(TrackType.VIDEO, TrackType.AUDIO),
-        suggestedDurationResId = R.string.template_slideshow_duration
-    ),
-    ProjectTemplateUI(
-        id = "promo", nameResId = R.string.template_promo_name, descriptionResId = R.string.template_promo_desc,
-        category = TemplateCategory.PROMO, icon = Icons.Default.Campaign, accentColor = DoraeffectzAccents.Teal,
-        aspectRatio = AspectRatio.RATIO_16_9,
-        tracks = listOf(TrackType.VIDEO, TrackType.OVERLAY, TrackType.AUDIO, TrackType.TEXT),
-        suggestedDurationResId = R.string.template_promo_duration
-    ),
-    ProjectTemplateUI(
-        id = "square_social", nameResId = R.string.template_square_name, descriptionResId = R.string.template_square_desc,
-        category = TemplateCategory.PROMO, icon = Icons.Default.CropSquare, accentColor = DoraeffectzAccents.Blue,
-        aspectRatio = AspectRatio.RATIO_1_1,
-        tracks = listOf(TrackType.VIDEO, TrackType.AUDIO, TrackType.TEXT),
-        suggestedDurationResId = R.string.template_square_duration
-    )
+private val NewProjectAspectRatios = listOf(
+    AspectRatio.RATIO_16_9,
+    AspectRatio.RATIO_9_16,
+    AspectRatio.RATIO_1_1,
+    AspectRatio.RATIO_21_9,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProjectTemplateSheet(
-    onTemplateSelected: (ProjectTemplateUI, String) -> Unit,
+    onCreateProject: (String, AspectRatio) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     onUserTemplateSelected: (UserTemplate) -> Unit = {},
@@ -127,18 +64,25 @@ fun ProjectTemplateSheet(
     onShareTemplate: (String) -> Unit = {},
     onImportTemplate: () -> Unit = {},
     userTemplates: List<UserTemplate> = emptyList(),
+    initialAspectRatio: AspectRatio = AspectRatio.RATIO_16_9,
 ) {
+    val colors = LocalDoraeffectzColors.current
     var pendingDeleteTemplate by remember { mutableStateOf<UserTemplate?>(null) }
+    var projectName by remember { mutableStateOf("") }
+    var selectedAspectRatio by remember(initialAspectRatio) { mutableStateOf(initialAspectRatio) }
+    val sheetShape = RoundedCornerShape(topStart = Radius.xxl, topEnd = Radius.xxl)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .fillMaxHeight(0.92f)
+            .fillMaxHeight(0.94f)
             .testTag(DoraeffectzTestTags.TEMPLATE_SHEET)
+            .background(colors.panel, sheetShape)
+            .border(1.dp, colors.cardStroke, sheetShape)
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .background(LocalDoraeffectzColors.current.panel, RoundedCornerShape(topStart = Radius.xxl, topEnd = Radius.xxl))
-            .padding(horizontal = Spacing.lg, vertical = 14.dp)
+            .padding(horizontal = Spacing.lg, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         Box(
             modifier = Modifier
@@ -146,30 +90,30 @@ fun ProjectTemplateSheet(
                 .width(36.dp)
                 .height(3.dp)
                 .clip(RoundedCornerShape(Radius.sm))
-                .background(LocalDoraeffectzColors.current.surfaceHigh.copy(alpha = 0.55f))
+                .background(colors.cardStrokeStrong)
         )
-
-        Spacer(Modifier.height(14.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.Top
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
                     stringResource(R.string.template_new_project),
-                    color = LocalDoraeffectzColors.current.text,
+                    color = colors.text,
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(4.dp))
                 Text(
-                    stringResource(R.string.template_headline),
-                    color = DoraeffectzAccents.Rosewater,
-                    style = MaterialTheme.typography.headlineMedium,
-                    maxLines = 1,
+                    stringResource(R.string.template_subtitle),
+                    color = colors.subtext,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -180,142 +124,229 @@ fun ProjectTemplateSheet(
             )
         }
 
-        Spacer(Modifier.height(6.dp))
-        Text(
-            stringResource(R.string.template_subtitle),
-            color = LocalDoraeffectzColors.current.subtext,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                stringResource(R.string.template_name_label),
+                color = colors.subtext,
+                style = MaterialTheme.typography.labelMedium
+            )
+            OutlinedTextField(
+                value = projectName,
+                onValueChange = { projectName = it.take(NEW_PROJECT_NAME_MAX_CHARS) },
+                placeholder = {
+                    Text(
+                        stringResource(R.string.template_name_placeholder),
+                        color = colors.overlayStrong,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = { onCreateProject(projectName, selectedAspectRatio) }
+                ),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(Radius.md),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.text),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = colors.text,
+                    unfocusedTextColor = colors.text,
+                    cursorColor = colors.accent,
+                    focusedBorderColor = colors.accent.copy(alpha = 0.65f),
+                    unfocusedBorderColor = colors.cardStroke,
+                    focusedContainerColor = colors.panelRaised,
+                    unfocusedContainerColor = colors.panelRaised,
+                    focusedPlaceholderColor = colors.overlayStrong,
+                    unfocusedPlaceholderColor = colors.overlayStrong
+                )
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.template_canvas_label),
+                color = colors.subtext,
+                style = MaterialTheme.typography.labelMedium
+            )
+            FlowRow(
+                modifier = Modifier.selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                NewProjectAspectRatios.forEach { ratio ->
+                    val selected = ratio == selectedAspectRatio
+                    val optionShape = RoundedCornerShape(Radius.md)
+                    Column(
+                        modifier = Modifier
+                            .width(74.dp)
+                            .heightIn(min = 72.dp)
+                            .clip(optionShape)
+                            .background(if (selected) colors.selectedSurface else colors.panelRaised)
+                            .border(
+                                1.dp,
+                                if (selected) colors.accent else colors.cardStroke,
+                                optionShape
+                            )
+                            .selectable(
+                                selected = selected,
+                                onClick = { selectedAspectRatio = ratio },
+                                role = Role.RadioButton
+                            )
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+                    ) {
+                        AspectRatioGlyph(
+                            aspectRatio = ratio,
+                            selected = selected
+                        )
+                        Text(
+                            text = ratio.label,
+                            color = if (selected) colors.text else colors.subtext,
+                            style = MaterialTheme.typography.labelMedium,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+
+        DoraeffectzPrimaryButton(
+            text = stringResource(R.string.template_create_action),
+            icon = Icons.Default.Add,
+            onClick = { onCreateProject(projectName, selectedAspectRatio) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(DoraeffectzTestTags.TEMPLATE_BLANK)
         )
 
-        Spacer(Modifier.height(12.dp))
-
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            DoraeffectzMetricPill(
-                text = stringResource(R.string.projects_templates_count, projectTemplates.size),
-                accent = DoraeffectzAccents.Mauve,
-                icon = Icons.Default.DashboardCustomize
+            Icon(
+                imageVector = Icons.Default.Info,
+                contentDescription = null,
+                tint = colors.overlayStrong,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(14.dp)
             )
+            Text(
+                text = stringResource(R.string.template_honest_note),
+                color = colors.subtext,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+
+        HorizontalDivider(color = colors.cardStroke)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    stringResource(R.string.template_my_templates),
+                    color = colors.text,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    stringResource(R.string.template_my_templates_description),
+                    color = colors.subtext,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             if (userTemplates.isNotEmpty()) {
-                DoraeffectzMetricPill(
+                TemplateBadge(
                     text = stringResource(R.string.template_saved_count, userTemplates.size),
-                    accent = DoraeffectzAccents.Sapphire,
-                    icon = Icons.Default.BookmarkAdded
+                    accent = colors.accent
                 )
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        if (userTemplates.isNotEmpty()) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val columns = if (maxWidth < 420.dp) 1 else 2
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    userTemplates.chunked(columns).forEach { rowTemplates ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            rowTemplates.forEach { userTemplate ->
+                                UserTemplateCard(
+                                    template = userTemplate,
+                                    onClick = { onUserTemplateSelected(userTemplate) },
+                                    onDelete = { pendingDeleteTemplate = userTemplate },
+                                    onShare = { onShareTemplate(userTemplate.id) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            repeat(columns - rowTemplates.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            EmptyTemplateStateCard()
+        }
 
         Surface(
             onClick = onImportTemplate,
             modifier = Modifier.fillMaxWidth(),
-            color = LocalDoraeffectzColors.current.panelHighest,
+            color = colors.panelRaised,
             shape = RoundedCornerShape(Radius.xl),
-            border = androidx.compose.foundation.BorderStroke(1.dp, LocalDoraeffectzColors.current.cardStrokeStrong)
+            border = BorderStroke(1.dp, colors.cardStroke)
         ) {
             Row(
                 modifier = Modifier
-                    .defaultMinSize(minHeight = 76.dp)
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
+                    .defaultMinSize(minHeight = 64.dp)
+                    .padding(horizontal = Spacing.md, vertical = Spacing.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(36.dp)
                         .clip(RoundedCornerShape(Radius.md))
-                        .background(DoraeffectzAccents.Sapphire.copy(alpha = 0.14f)),
+                        .background(colors.panelHighest),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         Icons.Default.FileOpen,
                         contentDescription = null,
-                        tint = DoraeffectzAccents.Sapphire,
-                        modifier = Modifier.size(20.dp)
+                        tint = colors.subtextStrong,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
 
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(Spacing.md))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.template_import),
-                        color = LocalDoraeffectzColors.current.text,
-                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.text,
+                        style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         stringResource(R.string.template_import_description),
-                        color = LocalDoraeffectzColors.current.subtext,
+                        color = colors.subtext,
                         style = MaterialTheme.typography.bodySmall,
-                        maxLines = 3,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        TemplateSectionHeader(
-            title = stringResource(R.string.template_built_in_section),
-            description = stringResource(R.string.template_built_in_description)
-        )
-
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 168.dp),
-            modifier = Modifier
-                .testTag(DoraeffectzTestTags.TEMPLATE_GRID)
-                .fillMaxWidth()
-                .heightIn(max = if (userTemplates.isEmpty()) 460.dp else 320.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(projectTemplates, key = { it.id }) { template ->
-                ProjectTemplateCard(
-                    template = template,
-                    onClick = { templateName -> onTemplateSelected(template, templateName) }
-                )
-            }
-        }
-
-        // User templates section
-        if (userTemplates.isNotEmpty()) {
-            Spacer(Modifier.height(14.dp))
-            TemplateSectionHeader(
-                title = stringResource(R.string.template_my_templates),
-                description = stringResource(R.string.template_my_templates_description)
-            )
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 168.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 240.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(userTemplates, key = { it.id }) { ut ->
-                    UserTemplateCard(
-                        template = ut,
-                        onClick = { onUserTemplateSelected(ut) },
-                        onDelete = { pendingDeleteTemplate = ut },
-                        onShare = { onShareTemplate(ut.id) }
-                    )
-                }
-            }
-        } else {
-            Spacer(Modifier.height(14.dp))
-            TemplateSectionHeader(
-                title = stringResource(R.string.template_my_templates),
-                description = stringResource(R.string.template_my_templates_description)
-            )
-            EmptyTemplateStateCard()
         }
     }
 
@@ -331,14 +362,43 @@ fun ProjectTemplateSheet(
     }
 }
 
+@Composable
+private fun AspectRatioGlyph(
+    aspectRatio: AspectRatio,
+    selected: Boolean,
+) {
+    val colors = LocalDoraeffectzColors.current
+    val ratio = aspectRatio.toFloat()
+    val maxDimension = 28f
+    val glyphWidth = if (ratio >= 1f) maxDimension else (maxDimension * ratio).coerceAtLeast(8f)
+    val glyphHeight = if (ratio >= 1f) (maxDimension / ratio).coerceAtLeast(8f) else maxDimension
+    Box(
+        modifier = Modifier.size(30.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .width(glyphWidth.dp)
+                .height(glyphHeight.dp)
+                .border(
+                    1.5.dp,
+                    if (selected) colors.accent else colors.subtext,
+                    RoundedCornerShape(Radius.xs)
+                )
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UserTemplateCard(
     template: UserTemplate,
     onClick: () -> Unit,
     onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
     onShare: () -> Unit = {}
 ) {
+    val colors = LocalDoraeffectzColors.current
     val templateDescription = stringResource(
         R.string.template_user_card_cd,
         template.name,
@@ -346,31 +406,31 @@ private fun UserTemplateCard(
     )
 
     Column(
-        modifier = Modifier
-            .height(176.dp)
+        modifier = modifier
+            .heightIn(min = 168.dp)
             .clip(RoundedCornerShape(Radius.xl))
-            .background(LocalDoraeffectzColors.current.panelHighest)
-            .border(1.dp, LocalDoraeffectzColors.current.cardStrokeStrong, RoundedCornerShape(Radius.xl))
+            .background(colors.panelRaised)
+            .border(1.dp, colors.cardStroke, RoundedCornerShape(Radius.xl))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = templateDescription }
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(74.dp)
-                .background(LocalDoraeffectzColors.current.panelRaised),
+                .height(54.dp)
+                .background(colors.panelHighest),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 Icons.Default.Bookmark,
                 null,
-                tint = DoraeffectzAccents.Mauve,
-                modifier = Modifier.size(24.dp)
+                tint = colors.accent,
+                modifier = Modifier.size(20.dp)
             )
         }
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -379,13 +439,13 @@ private fun UserTemplateCard(
             ) {
                 Text(
                     template.name,
-                    color = LocalDoraeffectzColors.current.text,
+                    color = colors.text,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TemplateActionButton(
                         icon = Icons.Default.Share,
                         contentDescription = stringResource(R.string.template_share_cd_format, template.name),
@@ -403,7 +463,7 @@ private fun UserTemplateCard(
             Text(
                 if (template.textOverlayCount > 0) stringResource(R.string.template_tracks_texts_format, template.trackTypes.size, template.textOverlayCount)
                 else stringResource(R.string.template_tracks_format, template.trackTypes.size),
-                color = LocalDoraeffectzColors.current.subtext,
+                color = colors.subtext,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 1
             )
@@ -423,105 +483,6 @@ private fun UserTemplateCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ProjectTemplateCard(
-    template: ProjectTemplateUI,
-    onClick: (String) -> Unit
-) {
-    val templateName = stringResource(template.nameResId)
-    val category = formatCategory(template.category)
-    val templateDescription = stringResource(
-        R.string.template_builtin_card_cd,
-        templateName,
-        category,
-        template.aspectRatio.label
-    )
-
-    Column(
-        modifier = Modifier
-            .height(184.dp)
-            .clip(RoundedCornerShape(Radius.xl))
-            .background(LocalDoraeffectzColors.current.panelHighest)
-            .border(1.dp, LocalDoraeffectzColors.current.cardStrokeStrong, RoundedCornerShape(Radius.xl))
-            .then(
-                if (template.id == "blank") Modifier.testTag(DoraeffectzTestTags.TEMPLATE_BLANK) else Modifier
-            )
-            .clickable(role = Role.Button, onClick = { onClick(templateName) })
-            .semantics { contentDescription = templateDescription }
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(86.dp)
-                .background(template.accentColor.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.TopStart
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(Radius.md))
-                        .background(LocalDoraeffectzColors.current.canvas.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        template.icon,
-                        null,
-                        tint = template.accentColor,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Text(
-                    template.aspectRatio.label,
-                    color = template.accentColor,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier
-                        .background(LocalDoraeffectzColors.current.canvas.copy(alpha = 0.16f), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 8.dp, vertical = 5.dp)
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(
-                    templateName,
-                    color = LocalDoraeffectzColors.current.text,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(template.descriptionResId),
-                    color = LocalDoraeffectzColors.current.subtext,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                TemplateBadge(text = category, accent = template.accentColor)
-                TemplateBadge(text = stringResource(template.suggestedDurationResId), accent = LocalDoraeffectzColors.current.subtext)
-                TemplateBadge(text = stringResource(R.string.template_tracks_format, template.tracks.size), accent = LocalDoraeffectzColors.current.subtext)
-            }
-        }
-    }
-}
-
 @Composable
 private fun TemplateBadge(
     text: String,
@@ -530,7 +491,7 @@ private fun TemplateBadge(
     Surface(
         color = accent.copy(alpha = 0.10f),
         shape = RoundedCornerShape(Radius.sm),
-        border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.18f))
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.18f))
     ) {
         Text(
             text = text,
@@ -544,28 +505,16 @@ private fun TemplateBadge(
 }
 
 @Composable
-private fun TemplateSectionHeader(
-    title: String,
-    description: String
-) {
-    DoraeffectzSectionHeader(
-        title = title,
-        description = description
-    )
-    Spacer(Modifier.height(8.dp))
-}
-
-@Composable
 private fun EmptyTemplateStateCard() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = LocalDoraeffectzColors.current.panelHighest,
+        color = LocalDoraeffectzColors.current.panelRaised,
         shape = RoundedCornerShape(Radius.xl),
-        border = androidx.compose.foundation.BorderStroke(1.dp, LocalDoraeffectzColors.current.cardStrokeStrong)
+        border = BorderStroke(1.dp, LocalDoraeffectzColors.current.cardStroke)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = stringResource(R.string.template_saved_empty_title),
@@ -642,15 +591,8 @@ private fun TemplateActionButton(
         contentDescription = contentDescription,
         onClick = onClick,
         tint = tint,
-        containerColor = tint.copy(alpha = 0.12f),
-        borderColor = tint.copy(alpha = 0.18f),
+        containerColor = Color.Transparent,
+        borderColor = Color.Transparent,
         shape = RoundedCornerShape(Radius.md)
     )
-}
-
-private fun formatCategory(category: TemplateCategory): String {
-    return category.name
-        .replace('_', ' ')
-        .lowercase()
-        .replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
 }

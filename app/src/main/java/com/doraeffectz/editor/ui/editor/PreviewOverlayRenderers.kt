@@ -7,15 +7,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -39,6 +43,7 @@ internal fun BoxScope.PreviewImageOverlay(
     overlay: ImageOverlay,
     frameWidth: androidx.compose.ui.unit.Dp,
     frameHeight: androidx.compose.ui.unit.Dp,
+    dragOverrides: PreviewDragOverrides? = null,
     onHeightMeasured: (Float) -> Unit = {},
 ) {
     val semanticColors = LocalDoraeffectzColors.current
@@ -64,20 +69,35 @@ internal fun BoxScope.PreviewImageOverlay(
                 onHeightMeasured(coordinates.size.height.toFloat())
             }
             .graphicsLayer {
-                translationX = overlay.positionX
+                val override = dragOverrides?.image?.takeIf { it.id == overlay.id }
+                val positionX = (override?.positionX ?: overlay.positionX)
                     .finitePreviewFloat(0f)
                     .coerceIn(
                         -PreviewManipulationBounds.IMAGE_POSITION_RANGE,
                         PreviewManipulationBounds.IMAGE_POSITION_RANGE,
-                    ) * frameWidthPx / 2f
-                translationY = overlay.positionY
+                    )
+                val positionY = (override?.positionY ?: overlay.positionY)
                     .finitePreviewFloat(0f)
                     .coerceIn(
                         -PreviewManipulationBounds.IMAGE_POSITION_RANGE,
                         PreviewManipulationBounds.IMAGE_POSITION_RANGE,
-                    ) * frameHeightPx / 2f
-                rotationZ = overlay.rotation.finitePreviewFloat(0f)
+                    )
+                val scale = (override?.scale ?: overlay.scale)
+                    .finitePreviewFloat(PreviewManipulationBounds.IMAGE_DEFAULT_SCALE)
+                    .coerceIn(
+                        PreviewManipulationBounds.IMAGE_SCALE_MIN,
+                        PreviewManipulationBounds.IMAGE_SCALE_MAX,
+                    )
+                val rotation = (override?.rotation ?: overlay.rotation).finitePreviewFloat(0f)
+                translationX = positionX * frameWidthPx / 2f
+                translationY = positionY * frameHeightPx / 2f
+                rotationZ = rotation
                 alpha = overlay.opacity.finitePreviewFloat(1f).coerceIn(0f, 1f)
+                // SubcomposeAsyncImage width is derived from overlay.scale; scale the
+                // layer relative to that width so live drag scaling follows the finger.
+                val scaleRatio = if (safeScale > 0.0001f) scale / safeScale else 1f
+                scaleX = scaleRatio
+                scaleY = scaleRatio
             },
         loading = {
             Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
@@ -110,8 +130,10 @@ internal fun BoxScope.PreviewImageOverlay(
 @Composable
 internal fun BoxScope.PreviewTextOverlay(
     overlay: TextOverlay,
+    playheadMs: Long,
     frameWidth: androidx.compose.ui.unit.Dp,
     frameHeight: androidx.compose.ui.unit.Dp,
+    dragOverrides: PreviewDragOverrides? = null,
     onSizeMeasured: (Size) -> Unit = {},
 ) {
     val density = LocalDensity.current
@@ -119,20 +141,7 @@ internal fun BoxScope.PreviewTextOverlay(
     val frameHeightPx = with(density) { frameHeight.toPx() }
     val previewFontSize = (overlay.fontSize * frameHeight.value / 1_080f)
         .coerceIn(10f, 72f)
-    val positionX = overlay.positionX
-        .finitePreviewFloat(PreviewManipulationBounds.TEXT_DEFAULT_POSITION)
-        .coerceIn(
-            PreviewManipulationBounds.TEXT_POSITION_MIN,
-            PreviewManipulationBounds.TEXT_POSITION_MAX,
-        )
-    val positionY = overlay.positionY
-        .finitePreviewFloat(PreviewManipulationBounds.TEXT_DEFAULT_POSITION)
-        .coerceIn(
-            PreviewManipulationBounds.TEXT_POSITION_MIN,
-            PreviewManipulationBounds.TEXT_POSITION_MAX,
-        )
-    val horizontal = (positionX - PreviewManipulationBounds.TEXT_DEFAULT_POSITION) * frameWidthPx
-    val vertical = (positionY - PreviewManipulationBounds.TEXT_DEFAULT_POSITION) * frameHeightPx
+    val animation = evaluatePreviewTextAnimation(overlay, playheadMs)
     val fontFamily = when (overlay.fontFamily.lowercase()) {
         "serif" -> FontFamily.Serif
         "monospace" -> FontFamily.Monospace
@@ -144,25 +153,44 @@ internal fun BoxScope.PreviewTextOverlay(
         TextAlignment.RIGHT -> TextAlign.Right
         TextAlignment.CENTER -> TextAlign.Center
     }
-
-    Text(
-        text = overlay.text,
-        color = Color(overlay.color),
-        textAlign = textAlign,
+    val baseColor = Color(overlay.color)
+    val backgroundColor = Color(overlay.backgroundColor)
+    val shadowColor = Color(overlay.shadowColor)
+    val glowColor = Color(overlay.glowColor)
+    val glowRadius = overlay.glowRadius.coerceAtLeast(0f) * previewFontSize / 48f
+    val resolvedShadow = if (glowColor.alpha > 0f && glowRadius > 0f) {
+        Shadow(
+            color = glowColor,
+            offset = Offset.Zero,
+            blurRadius = glowRadius,
+        )
+    } else {
+        Shadow(
+            color = shadowColor,
+            offset = Offset(
+                overlay.shadowOffsetX * previewFontSize / 48f,
+                overlay.shadowOffsetY * previewFontSize / 48f,
+            ),
+            blurRadius = overlay.shadowBlur.coerceAtLeast(0f) * previewFontSize / 48f,
+        )
+    }
+    val baseStyle = TextStyle(
         fontFamily = fontFamily,
         fontWeight = if (overlay.bold) FontWeight.Bold else FontWeight.Normal,
         fontStyle = if (overlay.italic) FontStyle.Italic else FontStyle.Normal,
         fontSize = previewFontSize.sp,
         letterSpacing = (overlay.letterSpacing * previewFontSize / 48f).sp,
         lineHeight = (previewFontSize * overlay.lineHeight.coerceIn(0.8f, 3f)).sp,
-        style = TextStyle(
-            shadow = Shadow(
-                color = Color(overlay.shadowColor),
-                offset = Offset(overlay.shadowOffsetX, overlay.shadowOffsetY),
-                blurRadius = overlay.shadowBlur.coerceAtLeast(0f),
-            ),
-            textDecoration = TextDecoration.None,
-        ),
+        textAlign = textAlign,
+        shadow = resolvedShadow,
+        textDecoration = TextDecoration.None,
+    )
+    val strokeWidthPx = with(density) {
+        (overlay.strokeWidth.coerceAtLeast(0f) * frameHeight.value / 1_080f).dp.toPx()
+    }
+    val strokeColor = Color(overlay.strokeColor)
+
+    Box(
         modifier = Modifier
             .align(Alignment.Center)
             .onGloballyPositioned { coordinates ->
@@ -174,23 +202,57 @@ internal fun BoxScope.PreviewTextOverlay(
                 )
             }
             .graphicsLayer {
-                translationX = horizontal
-                translationY = vertical
-                rotationZ = overlay.rotation.finitePreviewFloat(0f)
-                scaleX = overlay.scaleX
-                    .finitePreviewFloat(1f)
-                    .coerceIn(
-                        PreviewManipulationBounds.TEXT_SCALE_MIN,
-                        PreviewManipulationBounds.TEXT_SCALE_MAX,
-                    )
-                scaleY = overlay.scaleY
-                    .finitePreviewFloat(1f)
-                    .coerceIn(
-                        PreviewManipulationBounds.TEXT_SCALE_MIN,
-                        PreviewManipulationBounds.TEXT_SCALE_MAX,
-                    )
+                val override = dragOverrides?.text?.takeIf { it.id == overlay.id }
+                val positionX = override?.positionX ?: animation.positionX
+                val positionY = override?.positionY ?: animation.positionY
+                val scaleX = override?.scaleX ?: animation.scaleX
+                val scaleY = override?.scaleY ?: animation.scaleY
+                val rotation = override?.rotation ?: animation.rotation
+                translationX = (positionX - PreviewManipulationBounds.TEXT_DEFAULT_POSITION) *
+                    frameWidthPx + animation.offsetX * frameWidthPx / 2f
+                translationY = (positionY - PreviewManipulationBounds.TEXT_DEFAULT_POSITION) *
+                    frameHeightPx - animation.offsetY * frameHeightPx / 2f
+                rotationZ = rotation + animation.rotationDelta
+                this.scaleX = scaleX * animation.scaleMultiplier
+                this.scaleY = scaleY * animation.scaleMultiplier
+                alpha = animation.alpha
             }
-            .background(Color(overlay.backgroundColor), RoundedCornerShape(Radius.xs))
+            .background(backgroundColor, RoundedCornerShape(Radius.xs))
             .padding(horizontal = 4.dp, vertical = 2.dp),
-    )
+        contentAlignment = Alignment.Center,
+    ) {
+        if (animation.displayText != overlay.text) {
+            // Keep the measured bounds anchored to the full text so typewriter and
+            // word-stagger reveals do not churn layout or selection box size each frame.
+            Text(
+                text = overlay.text,
+                color = Color.Transparent,
+                textAlign = textAlign,
+                style = baseStyle,
+                modifier = Modifier
+                    .alpha(0f)
+                    .clearAndSetSemantics { },
+            )
+        }
+        if (overlay.strokeWidth > 0f && animation.displayText.isNotEmpty()) {
+            Text(
+                text = animation.displayText,
+                color = strokeColor,
+                textAlign = textAlign,
+                style = baseStyle.copy(
+                    shadow = null,
+                    drawStyle = Stroke(
+                        width = strokeWidthPx,
+                        join = StrokeJoin.Round,
+                    ),
+                ),
+            )
+        }
+        Text(
+            text = animation.displayText,
+            color = baseColor,
+            textAlign = textAlign,
+            style = baseStyle,
+        )
+    }
 }

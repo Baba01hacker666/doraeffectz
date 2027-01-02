@@ -1711,6 +1711,12 @@ class EditorViewModel @Inject constructor(
         setTool(EditorTool.NONE)
         clipEditingDelegate.addClipToTrack(uri, trackType)
     }
+
+    fun importAudioAndAddToTrack(uri: Uri) {
+        setTool(EditorTool.NONE)
+        clipEditingDelegate.importAudioAndAddToTrack(uri)
+    }
+
     fun addMediaSequence(items: List<SequenceMediaItem>) {
         if (items.isEmpty()) return
         setTool(EditorTool.NONE)

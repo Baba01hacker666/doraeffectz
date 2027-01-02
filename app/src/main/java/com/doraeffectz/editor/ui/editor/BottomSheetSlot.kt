@@ -1,17 +1,21 @@
 package com.doraeffectz.editor.ui.editor
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.animation.core.tween
 import com.doraeffectz.editor.ui.theme.Motion
 
+/**
+ * Bottom-mounted editor surface motion.
+ *
+ * One full-height GPU transform, one curve each way. No partial `it / 3` offset stacked
+ * under a simultaneous fade -- that combination read as a stutter rather than a slide.
+ */
 @Composable
 fun BottomSheetSlot(
     visible: Boolean,
@@ -22,15 +26,11 @@ fun BottomSheetSlot(
         visible = visible,
         enter = slideInVertically(
             animationSpec = tween(Motion.DurationMedium, easing = Motion.DecelerateEasing),
-            initialOffsetY = { it / 3 }
-        ) + fadeIn(
-            animationSpec = tween(Motion.DurationStandard, easing = Motion.DecelerateEasing)
+            initialOffsetY = { it }
         ),
         exit = slideOutVertically(
-            animationSpec = tween(Motion.DurationFast, easing = Motion.AccelerateEasing),
-            targetOffsetY = { it / 4 }
-        ) + fadeOut(
-            animationSpec = tween(Motion.DurationFast, easing = Motion.AccelerateEasing)
+            animationSpec = tween(Motion.DurationStandard, easing = Motion.AccelerateEasing),
+            targetOffsetY = { it }
         ),
         modifier = modifier
     ) {
@@ -38,6 +38,10 @@ fun BottomSheetSlot(
     }
 }
 
+/**
+ * Side-mounted (desktop/tablet) panel motion. Full-width single slide, matching the
+ * bottom sheet timing so panels feel like they belong to the same physical surface.
+ */
 @Composable
 fun SidePanelSlot(
     visible: Boolean,
@@ -48,15 +52,11 @@ fun SidePanelSlot(
         visible = visible,
         enter = slideInHorizontally(
             animationSpec = tween(Motion.DurationMedium, easing = Motion.DecelerateEasing),
-            initialOffsetX = { it / 3 }
-        ) + fadeIn(
-            animationSpec = tween(Motion.DurationStandard, easing = Motion.DecelerateEasing)
+            initialOffsetX = { it }
         ),
         exit = slideOutHorizontally(
-            animationSpec = tween(Motion.DurationFast, easing = Motion.AccelerateEasing),
-            targetOffsetX = { it / 4 }
-        ) + fadeOut(
-            animationSpec = tween(Motion.DurationFast, easing = Motion.AccelerateEasing)
+            animationSpec = tween(Motion.DurationStandard, easing = Motion.AccelerateEasing),
+            targetOffsetX = { it }
         ),
         modifier = modifier
     ) {
