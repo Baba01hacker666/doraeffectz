@@ -331,7 +331,7 @@ If a future legal, ownership or distribution decision requires a different appli
 ```
 com.doraeffectz.editor/
 ├── ai/                     # AI features (captions, scene detect, stabilize, auto-edit)
-├── engine/                 # Core engines (76 injectable singletons across 235 files)
+├── engine/                 # Core engines (76 injectable singletons across 238 files)
 │   ├── VideoEngine          # Media3 playback + export
 │   ├── AudioEngine          # Waveform extraction + PCM processing
 │   ├── AudioEffectsEngine   # DSP chain (EQ, compressor, chorus, etc.)

@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -458,6 +459,7 @@ private fun BottomTabBarItem(
     modifier: Modifier = Modifier
 ) {
     val semanticColors = LocalDoraeffectzColors.current
+    val locale = LocalConfiguration.current.locales[0]
     val isBack = tab.id == "back"
     val isAudio = tab.id == "audio"
     val tabLabel = if (tab.labelRes != 0) stringResource(tab.labelRes) else ""
@@ -501,7 +503,7 @@ private fun BottomTabBarItem(
         Spacer(modifier = Modifier.height(4.dp))
         if (tabLabel.isNotEmpty()) {
             Text(
-                text = tabLabel.uppercase(Locale.getDefault()),
+                text = tabLabel.uppercase(locale),
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                 fontSize = 8.5.sp,
                 letterSpacing = 0.5.sp,

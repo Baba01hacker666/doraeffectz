@@ -25,12 +25,6 @@ import com.doraeffectz.editor.engine.ExportIncidentStore
 import com.doraeffectz.editor.engine.ExportState
 import com.doraeffectz.editor.engine.ExportStoragePolicy
 import com.doraeffectz.editor.engine.ExportStoragePreflight
-import com.doraeffectz.editor.engine.AgentAction
-import com.doraeffectz.editor.engine.AgentCommandFailure
-import com.doraeffectz.editor.engine.AgentCommandParseResult
-import com.doraeffectz.editor.engine.AgentCommandParser
-import com.doraeffectz.editor.engine.ProceduralAudioSynth
-import com.doraeffectz.editor.engine.ProceduralSound
 import com.doraeffectz.editor.engine.FRAME_CAPTURE_DIR_NAME
 import com.doraeffectz.editor.engine.exportStorageFailureMessage
 import com.doraeffectz.editor.engine.withDeviceAudioCodec
@@ -907,6 +901,11 @@ class EditorViewModel @Inject constructor(
         audioEngine = audioEngine, videoEngine = videoEngine,
         acoustIdApiKey = { latestSettings?.acoustIdApiKey }
     )
+
+    val agentDelegate = AgentCommandDelegate(this, appContext)
+    val soundDelegate = ProceduralSoundDelegate(
+        appContext, viewModelScope, videoEngine, ::pauseIfPlaying, ::showToast, ::saveUndoState
+    ) { uri, durationMs, trackType -> addClipToTrack(uri, durationMs, trackType) }
 
     // Whisper model state (exposed via delegate for UI binding)
     val whisperModelState get() = aiToolsDelegate.whisperModelState
@@ -3198,95 +3197,6 @@ class EditorViewModel @Inject constructor(
     fun showCommandPalette() = showPanel(PanelId.COMMAND_PALETTE)
     fun hideCommandPalette() = hidePanel(PanelId.COMMAND_PALETTE)
 
-    // --- Local editing agent command bar ---
-    fun showAgentCommand() = showPanel(PanelId.AGENT_COMMAND)
-    fun hideAgentCommand() = hidePanel(PanelId.AGENT_COMMAND)
-
-    fun executeAgentCommand(raw: String): Boolean {
-        return when (val result = AgentCommandParser.parse(raw)) {
-            is AgentCommandParseResult.Failure -> {
-                showToast(text(agentFailureMessage(result.reason)))
-                false
-            }
-            is AgentCommandParseResult.Success -> {
-                if (applyAgentAction(result.action)) {
-                    showToast(text(R.string.agent_command_applied_toast))
-                    true
-                } else {
-                    showToast(text(R.string.agent_command_needs_clip_toast))
-                    false
-                }
-            }
-        }
-    }
-
-    private fun agentFailureMessage(reason: AgentCommandFailure): Int = when (reason) {
-        AgentCommandFailure.EMPTY -> R.string.agent_command_empty_toast
-        AgentCommandFailure.UNKNOWN_COMMAND -> R.string.agent_command_unknown_toast
-        AgentCommandFailure.INVALID_ARGUMENT -> R.string.agent_command_invalid_toast
-        AgentCommandFailure.MISSING_ARGUMENT -> R.string.agent_command_missing_toast
-    }
-
-    private fun applyAgentAction(action: AgentAction): Boolean {
-        val selectedClipId = _state.value.selectedClipId
-        return when (action) {
-            is AgentAction.AddMarker -> {
-                addTimelineMarker(action.label)
-                true
-            }
-            AgentAction.Split -> {
-                if (selectedClipId == null) return false
-                splitClipAtPlayhead()
-                true
-            }
-            AgentAction.Duplicate -> {
-                if (selectedClipId == null) return false
-                duplicateSelectedClip()
-                true
-            }
-            AgentAction.Delete -> {
-                if (selectedClipId == null) return false
-                deleteSelectedClip()
-                true
-            }
-            is AgentAction.SetSpeed -> {
-                if (selectedClipId == null) return false
-                beginSpeedChange()
-                setClipSpeed(selectedClipId, action.speed)
-                endSpeedChange()
-                true
-            }
-            is AgentAction.SetVolume -> {
-                if (selectedClipId == null) return false
-                beginVolumeChange()
-                setClipVolume(selectedClipId, action.volume)
-                endVolumeChange()
-                true
-            }
-            is AgentAction.SetFadeIn -> {
-                if (selectedClipId == null) return false
-                beginFadeAdjust()
-                setClipFadeIn(selectedClipId, action.durationMs)
-                endFadeAdjust()
-                true
-            }
-            is AgentAction.SetFadeOut -> {
-                if (selectedClipId == null) return false
-                beginFadeAdjust()
-                setClipFadeOut(selectedClipId, action.durationMs)
-                endFadeAdjust()
-                true
-            }
-            is AgentAction.Trim -> {
-                if (selectedClipId == null) return false
-                beginTrim()
-                trimClip(selectedClipId, action.startMs, action.endMs)
-                endTrim()
-                true
-            }
-        }
-    }
-
     // --- Marker List ---
     fun showMarkerList() = showPanel(PanelId.MARKER_LIST)
     fun hideMarkerList() = hidePanel(PanelId.MARKER_LIST)
@@ -3889,35 +3799,6 @@ class EditorViewModel @Inject constructor(
     }
 
     fun stopTtsPreview() { ttsEngine.stopPreview() }
-
-    // --- Procedural sound library ---
-    fun generateProceduralSoundAndAdd(sound: ProceduralSound) {
-        pauseIfPlaying()
-        viewModelScope.launch {
-            val generated = withContext(Dispatchers.IO) {
-                runCatching {
-                    val directory = File(appContext.cacheDir, "procedural_audio").apply { mkdirs() }
-                    val file = File(directory, "${sound.id}_${sound.defaultDurationMs}ms.wav")
-                    file.writeBytes(ProceduralAudioSynth.renderWav(sound))
-                    file
-                }.onFailure { error ->
-                    AppLog.e("EditorViewModel", "Procedural audio render failed for ${sound.id}", error)
-                }.getOrNull()
-            }
-            if (generated == null) {
-                showToast(text(R.string.audio_sound_generation_failed_toast))
-                return@launch
-            }
-            val uri = Uri.fromFile(generated)
-            val durationMs = runCatching { videoEngine.getVideoDuration(uri) }
-                .getOrNull()
-                ?.takeIf { it > 0L }
-                ?: sound.defaultDurationMs.toLong()
-            saveUndoState("Add generated sound")
-            addClipToTrack(uri, durationMs, TrackType.AUDIO)
-            showToast(text(R.string.audio_sound_generated_added_toast))
-        }
-    }
 
     // --- Effect Previews ---
     private val _effectPreviews = MutableStateFlow<Map<com.doraeffectz.editor.model.EffectType, android.graphics.Bitmap>>(emptyMap())

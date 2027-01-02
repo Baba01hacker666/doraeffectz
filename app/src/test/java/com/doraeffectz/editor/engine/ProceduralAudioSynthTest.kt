@@ -15,7 +15,7 @@ class ProceduralAudioSynthTest {
             ((bytes[offset + 3].toInt() and 0xFF) shl 24)
 
     private fun shortLe(bytes: ByteArray, offset: Int): Int =
-        (bytes[offset].toInt() and 0xFF) or ((bytes[offset + 1].toInt() and 0xFF) shl 8)
+        (bytes[offset].toInt() and 0xFF) or (bytes[offset + 1].toInt() shl 8)
 
     @Test
     fun catalogExposesUniqueMusicAndSfxEntries() {
