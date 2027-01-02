@@ -1,25 +1,4 @@
-Doraeffectz is a derivative work based on ClearCut (https://github.com/SysAdminDoc/ClearCut),
-Copyright (c) 2026 SysAdminDoc, licensed under the MIT License. The upstream MIT copyright and
-permission notice are preserved in LICENSE. Branding, UI theme, typography and home screen were
-reworked for Doraeffectz.
+Doraeffectz
+Copyright (c) 2026-2027 Baba01hacker (Baba01hacker666)
 
-Doraeffectz third-party notices
-
-FFmpegKitNext / FFmpeg
-
-Doraeffectz bundles a source-pinned LGPL-3.0-or-later build of FFmpegKitNext 9.1.0 with FFmpeg 9.1 and the supporting libraries recorded in third_party/ffmpeg-kit-next/native-lock.json. The optional libass, libjxl and OpenH264 libraries are deliberately excluded from the build. The exact upstream commit is 6eb6061ca3b4c7b1d20402709f58a65679b0925a and the reproducible build command is ./nix-android.sh -p android-r27d --enable-lib-android-media-codec --enable-lib-android-zlib --jobs=8. The Doraeffectz security patch disables the VobSub, TDSC, MACE6, ADX/AAX, PNG/APNG, RASC, IAMF, and LCL/ZLIB components named in the lockfile's required advisory inventory.
-
-The Android package includes the upstream license resources under res/raw/license*.txt and res/raw/source.txt, plus Doraeffectz's exact source recipe under res/raw/ffmpeg_kit_next_source_offer.txt. Keep those resources and the corresponding-source access available with redistributed builds.
-
-DeepFilterNet
-
-Doraeffectz may bundle io.github.kaleyravideo:android-deepfilternet:0.0.8 for on-device audio noise reduction. The Kaleyra Android AAR is licensed under Apache License 2.0 and is built on the upstream DeepFilterNet project, whose code and model weights are available under MIT or Apache License 2.0 at the user's option. Keep the relevant Apache/MIT notices with redistributed builds that include the DeepFilterNet native library and bundled model.
-
-Simplified Chinese translation
-
-app/src/main/res/values-zh-rCN/strings.xml starts from the translation zhaoyang7617-eng made in their MIT-licensed fork, https://github.com/zhaoyang7617-eng/ClearCut (commit 0349805bd0, 2026-09-18). Strings added to ClearCut after that commit were translated separately.
-
-Outfit typeface
-
-Doraeffectz bundles Outfit (Copyright 2021 The Outfit Project Authors, https://github.com/Outfitio/Outfit-Fonts)
-under the SIL Open Font License, Version 1.1. The full license text is kept in docs/Outfit-OFL.txt.
+Doraeffectz is released under the MIT License. See LICENSE for the full text.

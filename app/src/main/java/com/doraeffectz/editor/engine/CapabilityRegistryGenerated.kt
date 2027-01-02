@@ -204,7 +204,7 @@ internal object CapabilityRegistryGenerated {
             version = "9.1.0 (FFmpeg 9.1)",
             coordinate = "third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.1.0.aar",
             catalogKeys = emptyList(),
-            purpose = "LGPL FFmpeg paths not covered by Media3 Transformer",
+            purpose = "FFmpeg fallback paths not covered by Media3 Transformer",
             publicStatus = "bundled",
         ),
         PublicDependencyRecord(

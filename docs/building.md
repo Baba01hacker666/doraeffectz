@@ -15,8 +15,8 @@ gitignored `local.properties` with `sdk.dir=/path/to/android-sdk`.
 
 ### Dependency verification note
 
-The repository keeps its inherited `gradle/verification-metadata.xml`. Until the
-metadata has been regenerated for the Doraeffectz dependency pins, pass
+The repository keeps its existing `gradle/verification-metadata.xml`. Until the
+metadata has been regenerated for the current dependency pins, pass
 `--dependency-verification=off` to Gradle commands locally and in CI. Do not
 delete the metadata file; regenerate it with
 `./gradlew --write-verification-metadata sha256 <task>` when the pins stabilize.
@@ -25,16 +25,15 @@ delete the metadata file; regenerate it with
 
 Normal app builds consume `third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.1.0.aar`
 after checking its size and SHA-256 against `third_party/ffmpeg-kit-next/native-lock.json`;
-they do not compile FFmpeg. To rebuild the AAR, check out
-`arthenica/ffmpeg-kit-next` at `6eb6061ca3b4c7b1d20402709f58a65679b0925a` and
+they do not compile FFmpeg. To rebuild the AAR, check out the pinned
+FFmpegKitNext source at commit `6eb6061ca3b4c7b1d20402709f58a65679b0925a` and
 run `scripts/build_ffmpeg_kit_next.ps1 -SourceDirectory <checkout>` from Windows
 with WSL and Nix available. The script applies
 `third_party/ffmpeg-kit-next/doraeffectz-security.patch` and runs
 `./nix-android.sh -p android-r27d --enable-lib-android-media-codec --enable-lib-android-zlib --jobs=8`;
 optional libass, libjxl and OpenH264 are deliberately not built. Copy the
-generated `ffmpeg-kit-next-9.1.0.aar` and `.pom` from
-`prebuilt/bundle-android-aar-24-maven/com/arthenica/ffmpeg-kit-next/9.1.0/`
-into `third_party/ffmpeg-kit-next/`, update their sizes/checksums and the
+generated `ffmpeg-kit-next-9.1.0.aar` and `.pom` from the build output into
+`third_party/ffmpeg-kit-next/`, update their sizes/checksums and the
 review dates in `native-lock.json` and `app/build.gradle.kts`, regenerate the
 capability registry, then run the validators below.
 

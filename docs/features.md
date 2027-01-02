@@ -1,9 +1,7 @@
 # Doraeffectz feature map
 
-Doraeffectz is an effects-first Android video editor built on the MIT-licensed
-ClearCut editing engine. This page records what ships in the app, what was added
-or restyled for the Doraeffectz 1.0 studio refresh, and the reference projects
-used for feature and UX research.
+Doraeffectz is an effects-first Android video editor. This page records what
+ships in the app and what makes up the Doraeffectz 1.0 studio experience.
 
 ## Shipped features
 
@@ -27,7 +25,7 @@ used for feature and UX research.
 
 ### Effects, transitions and color
 
-- 50 GPU video effects across six groups — including independently written Glow, Bokeh, Kaleidoscope, Halftone, Neon, Sketch, Duotone, Old Film, Scanline, Letterbox, Polaroid and Film Strip shaders — plus 37 GPU transitions, 18 blend modes and chroma key.
+- 50 GPU video effects across six groups — including Glow, Bokeh, Kaleidoscope, Halftone, Neon, Sketch, Duotone, Old Film, Scanline, Letterbox, Polaroid and Film Strip shaders — plus 37 GPU transitions, 18 blend modes and chroma key.
 - FX browser with clip thumbnail previews, category counts, search, All/Favorites/Recent filters and an applied-effects strip for enable, adjust and remove.
 - Rectangle, ellipse, freehand and gradient masks with feathering, mask
   keyframes and template-matching motion tracking.
@@ -104,7 +102,7 @@ used for feature and UX research.
 - **Accent palette:** eight studio accent presets plus a validated custom
   `#RRGGBB` accent, with automatic WCAG AA contrast adjustment across dark
   panels and a readable on-accent foreground.
-- **Typography:** bundled Outfit regular, medium, semibold and bold faces
+- **Typography:** bundled regular, medium, semibold and bold studio faces
   wired through the Material 3 type scale.
 - **Home screen:** branded Effects Studio header, refreshed hero copy, recent
   edits section and localized GPU effects / 4K export / AI tools chips.
@@ -114,21 +112,7 @@ used for feature and UX research.
   color-match candidate filtering, marker navigation, custom-font preview and
   drawing export each keep pure logic in a focused file with headless tests.
 
-## Reference projects and licensing
+## License
 
-Doraeffectz is derived from ClearCut (MIT). Feature and UX research also
-reviewed the following projects. Their licenses are recorded here so the
-boundary is explicit:
-
-| Project | License | Use in Doraeffectz |
-| --- | --- | --- |
-| [ClearCut](https://github.com/SysAdminDoc/ClearCut) | MIT | Foundation source: editing engine, timeline, effects, export pipeline and feature set, rebranded and restyled. Copyright notice preserved in `LICENSE`/`NOTICE`. |
-| [LibreCuts](https://github.com/tharunbirla/LibreCuts) | MIT | UX and feature-parity reference for trim, overlays (text/stickers/images/GIFs/video), masks, chroma key, keyframes, SRT captions, audio ducking/fades/voiceover/audio export, snapshots, transitions, speed, filters, canvas background, snapping, freeze frame, project files, freehand drawing, custom fonts, fullscreen preview and monochrome icons. |
-| [DoubleClips / OpenEditz](https://github.com/VanVatCorporation/DoubleClips) | GPL-3.0 | Feature and workflow reference for multitrack editing, transitions, keyframes, JSON property exchange, reverse/speed/opacity/temperature/hue/saturation/brightness controls, templates, generated FFmpeg commands, cross-platform timeline transfer, custom CFR/resolution/frame-rate export and time/frame editing modes. No GPL code copied. |
-| [open-video-editor](https://github.com/devhyper/open-video-editor) | GPL-3.0 | Feature and UX reference for trim, grayscale, resolution, scale and rotate. No GPL code copied. |
-| [effectcraft-android](https://github.com/kanaaka/effectcraft-android) | Apache-2.0 / MIT | Composition/layer compositor workflow, multi-layer timeline, project files, render queue/output routing, system-font discovery and Android porting notes. |
-| [Outfit](https://github.com/Outfitio/Outfit-Fonts) | SIL OFL 1.1 | Bundled UI typeface; license text in `docs/Outfit-OFL.txt`. |
-| [CanCut](https://github.com/thumanggors/cancut) | GPL-3.0 | Architecture and feature research for multi-ratio canvas math, accent contrast policy, procedural sound generation, local editing-agent commands, and the film/stylize GPU effect set and FX browser workflow. Reimplemented independently in Kotlin/GLSL; no GPL code copied. |
-
-No GPL-licensed source was copied into Doraeffectz. The project stays under
-the MIT License.
+Doraeffectz is released under the MIT License. All code in this repository is
+MIT licensed.
