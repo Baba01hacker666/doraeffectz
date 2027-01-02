@@ -116,13 +116,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.doraeffectz.editor.engine.EditingSuggestionEngine
-import com.doraeffectz.editor.engine.EffectPreviewRenderer
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
@@ -906,6 +904,14 @@ class EditorViewModel @Inject constructor(
     val soundDelegate = ProceduralSoundDelegate(
         appContext, viewModelScope, videoEngine, ::pauseIfPlaying, ::showToast, ::saveUndoState
     ) { uri, durationMs, trackType -> addClipToTrack(uri, durationMs, trackType) }
+    val effectLibraryDelegate = EffectLibraryDelegate(
+        scope = viewModelScope,
+        settingsRepo = settingsRepo,
+        getSelectedClip = ::getSelectedClip,
+        extractThumbnail = { clip ->
+            videoEngine.extractThumbnail(clip.sourceUri, clip.trimStartMs * 1000L, 80, 45)
+        },
+    )
 
     // Whisper model state (exposed via delegate for UI binding)
     val whisperModelState get() = aiToolsDelegate.whisperModelState
@@ -949,19 +955,6 @@ class EditorViewModel @Inject constructor(
 
     /** Settings > Haptic feedback. Timeline gestures consult this before buzzing. */
     val hapticsEnabled: StateFlow<Boolean> = _hapticsEnabled
-
-    // Effect library previews, favorites and recents (declared before the init
-    // block so the startup load never races a later property initializer).
-    private val _effectPreviews =
-        MutableStateFlow<Map<EffectType, android.graphics.Bitmap>>(emptyMap())
-    val effectPreviews: StateFlow<Map<EffectType, android.graphics.Bitmap>> =
-        _effectPreviews.asStateFlow()
-    private var effectPreviewJob: Job? = null
-    private var effectPreviewClipId: String? = null
-    private val _favoriteEffects = MutableStateFlow<Set<EffectType>>(emptySet())
-    val favoriteEffects: StateFlow<Set<EffectType>> = _favoriteEffects.asStateFlow()
-    private val _recentEffects = MutableStateFlow<List<EffectType>>(emptyList())
-    val recentEffects: StateFlow<List<EffectType>> = _recentEffects.asStateFlow()
 
     // Stored outside EditorState to avoid recomposition on every resize
     @Volatile
@@ -1187,14 +1180,7 @@ class EditorViewModel @Inject constructor(
             ),
         )
 
-        viewModelScope.launch {
-            _favoriteEffects.value = settingsRepo.getFavoriteEffects()
-                .mapNotNull { stored -> runCatching { EffectType.valueOf(stored) }.getOrNull() }
-                .toSet()
-            _recentEffects.value = settingsRepo.getRecentEffects()
-                .mapNotNull { stored -> runCatching { EffectType.valueOf(stored) }.getOrNull() }
-                .take(20)
-        }
+        effectLibraryDelegate.loadSaved()
 
         // Apply user settings (export defaults + auto-save)
         var appliedDefaults = false
@@ -3822,29 +3808,6 @@ class EditorViewModel @Inject constructor(
 
     fun stopTtsPreview() { ttsEngine.stopPreview() }
 
-    // --- Effect Previews ---
-    fun generateEffectPreviews() {
-        val clip = getSelectedClip() ?: return
-        if (effectPreviewClipId == clip.id && _effectPreviews.value.isNotEmpty()) return
-        effectPreviewJob?.cancel()
-        effectPreviewClipId = clip.id
-        _effectPreviews.value = emptyMap()
-        effectPreviewJob = viewModelScope.launch(Dispatchers.Default) {
-            // VideoEngine caches this Bitmap; never recycle it here.
-            val sourceFrame = videoEngine.extractThumbnail(clip.sourceUri, clip.trimStartMs * 1000L, 80, 45)
-                ?: return@launch
-            val previews = mutableMapOf<EffectType, android.graphics.Bitmap>()
-            for (effectType in EffectPreviewRenderer.PREVIEWABLE_EFFECTS) {
-                ensureActive()
-                val preview = EffectPreviewRenderer.renderPreview(sourceFrame, effectType)
-                if (preview != null) previews[effectType] = preview
-            }
-            if (getSelectedClip()?.id == clip.id) {
-                _effectPreviews.value = previews
-            }
-        }
-    }
-
     // --- Effect Library ---
     fun showEffectLibrary() = showPanel(PanelId.EFFECT_LIBRARY)
     fun hideEffectLibrary() = hidePanel(PanelId.EFFECT_LIBRARY)
@@ -6157,22 +6120,6 @@ class EditorViewModel @Inject constructor(
             delay(durationMs)
             _state.update { it.copy(toastMessage = null) }
         }
-    }
-
-    // --- Favorite/Recent Effects ---
-
-    fun toggleEffectFavorite(effectType: EffectType) {
-        _favoriteEffects.update { current ->
-            if (effectType in current) current - effectType else current + effectType
-        }
-        viewModelScope.launch { settingsRepo.toggleFavoriteEffect(effectType.name) }
-    }
-
-    fun trackEffectUsage(effectType: EffectType) {
-        _recentEffects.update { current ->
-            (listOf(effectType) + current.filterNot { it == effectType }).take(20)
-        }
-        viewModelScope.launch { settingsRepo.addRecentEffect(effectType.name) }
     }
 
     private fun clipHasVisual(clip: Clip): Boolean = videoEngine.hasVisualTrack(clip.sourceUri)

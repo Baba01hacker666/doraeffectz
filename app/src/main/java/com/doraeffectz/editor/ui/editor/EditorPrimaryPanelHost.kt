@@ -127,7 +127,7 @@ fun BoxScope.EditorPrimaryPanelHost(
                     viewModel.applyTrackedMosaicToObject(trackedObject.id)
                     viewModel.hideEffectsPanel()
                 },
-                onToggleFavorite = viewModel::toggleEffectFavorite,
+                onToggleFavorite = { effectType -> viewModel.toggleEffectFavorite(effectType) },
                 onSelectAppliedEffect = { applied ->
                     viewModel.selectEffect(applied.id)
                     viewModel.hideEffectsPanel()
