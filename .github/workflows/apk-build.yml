@@ -43,7 +43,7 @@ jobs:
 
       - name: Build debug APK splits
         run: |
-          ./gradlew :app:assembleDebug --dependency-verification=off --no-daemon --max-workers=3 \
+          ./gradlew :app:assembleDebug --dependency-verification=off --no-daemon --max-workers=4 \
             '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' \
             '-Dkotlin.daemon.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m'
 
