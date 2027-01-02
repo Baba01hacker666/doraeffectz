@@ -21,41 +21,7 @@ GitHub Releases is the only place Doraeffectz is published. Push and pull-reques
 
 Doraeffectz needs Android 8.0 (API 26) or newer and a GPU with OpenGL ES 3.0. Builds are split by ABI, with a universal APK for devices whose ABI is unknown:
 
-| APK | For |
-| --- | --- |
-| `-arm64-v8a.apk` | Most modern phones and tablets |
-| `-armeabi-v7a.apk` | Older 32-bit ARM phones |
-| `-x86_64.apk` | x86_64 Chromebooks and emulators |
-| `-x86.apk` | 32-bit x86 emulators |
-| `-universal.apk` | Any supported device |
 
-The package ID is `com.doraeffectz.editor`. Debug, QA and streaming variants use an application-ID suffix so they can sit side by side with a release build. A local debug build is produced with `./gradlew :app:assembleDebug --dependency-verification=off`; the APK lands in `app/build/outputs/apk/debug/`.
-
-### Verify the download
-
-Every release artifact has a `.sha256` checksum beside it. On macOS or Linux, compare `shasum -a 256 Doraeffectz-<version>-<abi>.apk` with the first value in the matching `.sha256` file. On Windows PowerShell:
-
-```powershell
-(Get-FileHash .\Doraeffectz-<version>-arm64-v8a.apk).Hash -eq (Get-Content .\Doraeffectz-<version>-arm64-v8a.apk.sha256).Split()[0]
-```
-
-With Android SDK build tools installed, `apksigner verify --print-certs <apk>` prints the signing-certificate SHA-256 digest.
-
-## Features
-
-| Area | What you get |
-| --- | --- |
-| Timeline | Video, audio, overlay, text and adjustment tracks. Trim, split, slip, slide and roll, ripple delete, clip grouping, magnetic snapping, colored markers with previous/next jump and 50 levels of undo |
-| Speed and motion | Speed from 0.1x to 100x with ramp curves and 14 presets. Keyframes for position, scale, rotation, opacity and volume with 12 easing curves |
-| Effects and transitions | 37 GPU transitions, 50 video effects in six groups, 18 blend modes and chroma key. Rectangle, ellipse, freehand and gradient masks with feathering and motion tracking; freehand drawing overlay with undo/clear and export baking |
-| Preview editing | Select clips, text overlays and image/video overlays directly in the preview; drag to move, corner handles to resize and the top handle to rotate |
-| Color | Lift, gamma, gain and offset wheels, RGB curves, an HSL qualifier, `.cube` and `.3dl` LUT import, color matching between clips with a reference-clip picker, plus a histogram, waveform and vectorscope |
-| Audio | A mixer with pan, mute, solo and VU meters, 15 audio effects, voiceover recording, beat detection, auto-duck, EBU R128 loudness normalization, noise reduction and 20 procedural music/SFX sounds |
-| Text and captions | Animated text, 10 animated title templates, custom imported TTF/OTF fonts previewed live in the text editor, caption styles, Auto Captions with the on-device Whisper tiny.en model (multilingual path gated behind a separate download), plus SRT, VTT and ASS subtitle export |
-| Export | H.264 on every device, with HEVC, AV1 and VP9 when the phone has a hardware encoder for them. 480p to 4K, 9 platform presets, file-size targets, GIF, frame grabs, audio-only and stem exports. Every finished file is read back and checked against the settings you picked |
-| Timeline interchange | Export to OpenTimelineIO, FCPXML, CMX 3600 EDL or Doraeffectz's edit-decision JSON. Incoming interchange files go through a guarded import preview before a new project is created, with missing clips left offline to relink |
-| Projects | Autosave, version snapshots, templates, a 30-day trash, proxies for heavy footage, and Archive Transfer for moving a project to another device |
-| Languages | English, Spanish and Simplified Chinese, through Android 13+ per-app language settings |
 
 
 ## Docs
