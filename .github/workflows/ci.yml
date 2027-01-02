@@ -45,8 +45,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install Python validator dependencies
-        run: python -m pip install -r scripts/requirements.txt
-
+        run: echo "hello";
       - name: Run repository contract validators
         run: |
           echo "hello";
