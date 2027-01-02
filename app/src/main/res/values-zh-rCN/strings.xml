@@ -3595,4 +3595,47 @@
     <string name="editor_timeline_clip_meta">%1$s · %2$s</string>
     <string name="editor_timeline_empty_hint">时间线为空——点按音频或添加媒体以放置第一个片段。</string>
     <string name="editor_timeline_no_clip_selected">未选择片段</string>
+    <!-- Accent palette -->
+    <string name="accent_preset_brand">品牌色</string>
+    <string name="accent_preset_blue">蓝色</string>
+    <string name="accent_preset_indigo">靛蓝</string>
+    <string name="accent_preset_purple">紫色</string>
+    <string name="accent_preset_rose">玫瑰红</string>
+    <string name="accent_preset_orange">橙色</string>
+    <string name="accent_preset_yellow">黄色</string>
+    <string name="accent_preset_green">绿色</string>
+    <string name="settings_accent_color">强调色</string>
+    <string name="settings_accent_color_description">选择工作室强调色或输入自定义十六进制颜色。文字对比度会自动调整。</string>
+    <string name="settings_accent_custom_label">自定义强调色十六进制</string>
+    <string name="settings_accent_custom_hint">#RRGGBB</string>
+    <string name="settings_accent_apply">应用</string>
+
+    <!-- Procedural sound library -->
+    <string name="audio_sound_library_title">程序化声音库</string>
+    <string name="audio_sound_library_description">在设备上生成免版税音乐循环和音效，然后直接添加到音频轨道。</string>
+    <string name="audio_sound_section_music">音乐循环</string>
+    <string name="audio_sound_section_sfx">音效</string>
+    <string name="audio_sound_add_action">添加到时间线</string>
+    <string name="audio_sound_generated_added_toast">已生成的声音已添加到时间线</string>
+    <string name="audio_sound_generation_failed_toast">无法生成声音</string>
+    <string name="audio_sound_music_lofi">Lo-fi</string>
+    <string name="audio_sound_music_pop">流行</string>
+    <string name="audio_sound_music_edm">EDM</string>
+    <string name="audio_sound_music_cinematic">电影感</string>
+    <string name="audio_sound_music_calm">平静</string>
+    <string name="audio_sound_music_hiphop">嘻哈</string>
+    <string name="audio_sound_music_happy">欢快</string>
+    <string name="audio_sound_music_retro">复古</string>
+    <string name="audio_sound_music_sad">悲伤</string>
+    <string name="audio_sound_music_tense">紧张</string>
+    <string name="audio_sound_music_acoustic">原声</string>
+    <string name="audio_sound_music_party">派对</string>
+    <string name="audio_sound_sfx_pop">爆破</string>
+    <string name="audio_sound_sfx_whoosh">嗖声</string>
+    <string name="audio_sound_sfx_click">点击</string>
+    <string name="audio_sound_sfx_ding">叮声</string>
+    <string name="audio_sound_sfx_riser">上升音</string>
+    <string name="audio_sound_sfx_boom">轰隆</string>
+    <string name="audio_sound_sfx_swish">挥动</string>
+    <string name="audio_sound_sfx_glitch">故障</string>
 </resources>

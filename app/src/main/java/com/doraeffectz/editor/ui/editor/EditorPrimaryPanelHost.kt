@@ -348,7 +348,8 @@ fun BoxScope.EditorPrimaryPanelHost(
                 onSplitChannelsToMono = {
                     val clipId = state.selectedClipId ?: return@AudioPanel
                     viewModel.audioMixerDelegate.splitClipAudioToMono(clipId)
-                }
+                },
+                onAddProceduralSound = viewModel::generateProceduralSoundAndAdd
             )
         }
     }

@@ -1,6 +1,7 @@
 package com.doraeffectz.editor.ui.editor
 
 import com.doraeffectz.editor.ui.theme.DoraeffectzAccents
+import com.doraeffectz.editor.ui.theme.DoraeffectzFilterChip
 import com.doraeffectz.editor.ui.theme.LocalDoraeffectzColors
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -23,6 +24,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.doraeffectz.editor.R
+import com.doraeffectz.editor.engine.ProceduralSound
+import com.doraeffectz.editor.engine.ProceduralSoundKind
+import com.doraeffectz.editor.engine.ProceduralSoundLibrary
 import com.doraeffectz.editor.model.AudioChannelMapping
 import com.doraeffectz.editor.model.Clip
 
@@ -43,7 +47,8 @@ fun AudioPanel(
     onClose: () -> Unit,
     channelMapping: AudioChannelMapping = AudioChannelMapping.PASS_THROUGH,
     onChannelMappingChanged: (AudioChannelMapping) -> Unit = {},
-    onSplitChannelsToMono: () -> Unit = {}
+    onSplitChannelsToMono: () -> Unit = {},
+    onAddProceduralSound: (ProceduralSound) -> Unit = {}
 ) {
     val semanticColors = LocalDoraeffectzColors.current
     PremiumEditorPanel(
@@ -56,6 +61,9 @@ fun AudioPanel(
         modifier = modifier,
         scrollable = true
     ) {
+        ProceduralSoundLibraryCard(onAddProceduralSound = onAddProceduralSound)
+        Spacer(modifier = Modifier.height(12.dp))
+
         if (clip == null) {
             PremiumPanelCard(accent = DoraeffectzAccents.Sapphire) {
                 Column(
@@ -450,6 +458,70 @@ fun VoiceoverRecorder(
                 color = semanticColors.subtext,
                 style = MaterialTheme.typography.labelLarge
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ProceduralSoundLibraryCard(
+    onAddProceduralSound: (ProceduralSound) -> Unit
+) {
+    val semanticColors = LocalDoraeffectzColors.current
+    PremiumPanelCard(accent = DoraeffectzAccents.Mauve) {
+        Text(
+            text = stringResource(R.string.audio_sound_library_title),
+            color = semanticColors.text,
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            text = stringResource(R.string.audio_sound_library_description),
+            color = semanticColors.subtext,
+            style = MaterialTheme.typography.bodyMedium
+        )
+        ProceduralSoundGroup(
+            title = stringResource(R.string.audio_sound_section_music),
+            sounds = ProceduralSoundLibrary.ofKind(ProceduralSoundKind.MUSIC),
+            accent = DoraeffectzAccents.Teal,
+            onAddProceduralSound = onAddProceduralSound
+        )
+        ProceduralSoundGroup(
+            title = stringResource(R.string.audio_sound_section_sfx),
+            sounds = ProceduralSoundLibrary.ofKind(ProceduralSoundKind.SFX),
+            accent = DoraeffectzAccents.Gold,
+            onAddProceduralSound = onAddProceduralSound
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ProceduralSoundGroup(
+    title: String,
+    sounds: List<ProceduralSound>,
+    accent: Color,
+    onAddProceduralSound: (ProceduralSound) -> Unit
+) {
+    val semanticColors = LocalDoraeffectzColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = title,
+            color = semanticColors.subtextStrong,
+            style = MaterialTheme.typography.labelLarge
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            sounds.forEach { sound ->
+                DoraeffectzFilterChip(
+                    text = stringResource(sound.labelRes),
+                    selected = false,
+                    onClick = { onAddProceduralSound(sound) },
+                    accent = accent,
+                    icon = Icons.Default.Add
+                )
+            }
         }
     }
 }

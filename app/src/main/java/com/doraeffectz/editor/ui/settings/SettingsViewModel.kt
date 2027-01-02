@@ -186,6 +186,7 @@ class SettingsViewModel @Inject constructor(
     fun setIncludeDiagnosticTimelineShape(v: Boolean) =
         viewModelScope.launch { repo.updateIncludeDiagnosticTimelineShape(v) }
     fun setAppearanceMode(v: AppearanceMode) = viewModelScope.launch { repo.updateAppearanceMode(v) }
+    fun setAccentColor(v: String) = viewModelScope.launch { repo.updateAccentColor(v) }
 
     /**
      * Grant or revoke consent for Google MediaPipe on-device Tasks (selfie

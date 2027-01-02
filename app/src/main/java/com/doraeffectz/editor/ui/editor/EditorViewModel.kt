@@ -25,6 +25,8 @@ import com.doraeffectz.editor.engine.ExportIncidentStore
 import com.doraeffectz.editor.engine.ExportState
 import com.doraeffectz.editor.engine.ExportStoragePolicy
 import com.doraeffectz.editor.engine.ExportStoragePreflight
+import com.doraeffectz.editor.engine.ProceduralAudioSynth
+import com.doraeffectz.editor.engine.ProceduralSound
 import com.doraeffectz.editor.engine.FRAME_CAPTURE_DIR_NAME
 import com.doraeffectz.editor.engine.exportStorageFailureMessage
 import com.doraeffectz.editor.engine.withDeviceAudioCodec
@@ -3793,6 +3795,35 @@ class EditorViewModel @Inject constructor(
     }
 
     fun stopTtsPreview() { ttsEngine.stopPreview() }
+
+    // --- Procedural sound library ---
+    fun generateProceduralSoundAndAdd(sound: ProceduralSound) {
+        pauseIfPlaying()
+        viewModelScope.launch {
+            val generated = withContext(Dispatchers.IO) {
+                runCatching {
+                    val directory = File(appContext.cacheDir, "procedural_audio").apply { mkdirs() }
+                    val file = File(directory, "${sound.id}_${sound.defaultDurationMs}ms.wav")
+                    file.writeBytes(ProceduralAudioSynth.renderWav(sound))
+                    file
+                }.onFailure { error ->
+                    AppLog.e("EditorViewModel", "Procedural audio render failed for ${sound.id}", error)
+                }.getOrNull()
+            }
+            if (generated == null) {
+                showToast(text(R.string.audio_sound_generation_failed_toast))
+                return@launch
+            }
+            val uri = Uri.fromFile(generated)
+            val durationMs = runCatching { videoEngine.getVideoDuration(uri) }
+                .getOrNull()
+                ?.takeIf { it > 0L }
+                ?: sound.defaultDurationMs.toLong()
+            saveUndoState("Add generated sound")
+            addClipToTrack(uri, durationMs, TrackType.AUDIO)
+            showToast(text(R.string.audio_sound_generated_added_toast))
+        }
+    }
 
     // --- Effect Previews ---
     private val _effectPreviews = MutableStateFlow<Map<com.doraeffectz.editor.model.EffectType, android.graphics.Bitmap>>(emptyMap())

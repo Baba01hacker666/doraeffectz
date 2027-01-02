@@ -3621,4 +3621,47 @@
     <string name="editor_timeline_clip_meta">%1$s · %2$s</string>
     <string name="editor_timeline_empty_hint">Línea de tiempo vacía: toca Audio o Agregar medios para colocar el primer clip.</string>
     <string name="editor_timeline_no_clip_selected">Ningún clip seleccionado</string>
+    <!-- Accent palette -->
+    <string name="accent_preset_brand">Marca</string>
+    <string name="accent_preset_blue">Azul</string>
+    <string name="accent_preset_indigo">Índigo</string>
+    <string name="accent_preset_purple">Morado</string>
+    <string name="accent_preset_rose">Rosa</string>
+    <string name="accent_preset_orange">Naranja</string>
+    <string name="accent_preset_yellow">Amarillo</string>
+    <string name="accent_preset_green">Verde</string>
+    <string name="settings_accent_color">Color de acento</string>
+    <string name="settings_accent_color_description">Elige un acento de estudio o introduce un color hexadecimal personalizado. El contraste del texto se ajusta automáticamente.</string>
+    <string name="settings_accent_custom_label">Hexadecimal de acento personalizado</string>
+    <string name="settings_accent_custom_hint">#RRGGBB</string>
+    <string name="settings_accent_apply">Aplicar</string>
+
+    <!-- Procedural sound library -->
+    <string name="audio_sound_library_title">Biblioteca de sonido procedural</string>
+    <string name="audio_sound_library_description">Genera bucles musicales y efectos de sonido sin derechos en el dispositivo y añádelos directamente a la pista de audio.</string>
+    <string name="audio_sound_section_music">Bucles musicales</string>
+    <string name="audio_sound_section_sfx">Efectos de sonido</string>
+    <string name="audio_sound_add_action">Añadir a la línea de tiempo</string>
+    <string name="audio_sound_generated_added_toast">Sonido generado añadido a la línea de tiempo</string>
+    <string name="audio_sound_generation_failed_toast">No se pudo generar el sonido</string>
+    <string name="audio_sound_music_lofi">Lo-fi</string>
+    <string name="audio_sound_music_pop">Pop</string>
+    <string name="audio_sound_music_edm">EDM</string>
+    <string name="audio_sound_music_cinematic">Cinemático</string>
+    <string name="audio_sound_music_calm">Calma</string>
+    <string name="audio_sound_music_hiphop">Hip-hop</string>
+    <string name="audio_sound_music_happy">Alegre</string>
+    <string name="audio_sound_music_retro">Retro</string>
+    <string name="audio_sound_music_sad">Triste</string>
+    <string name="audio_sound_music_tense">Tenso</string>
+    <string name="audio_sound_music_acoustic">Acústico</string>
+    <string name="audio_sound_music_party">Fiesta</string>
+    <string name="audio_sound_sfx_pop">Pop</string>
+    <string name="audio_sound_sfx_whoosh">Whoosh</string>
+    <string name="audio_sound_sfx_click">Clic</string>
+    <string name="audio_sound_sfx_ding">Ding</string>
+    <string name="audio_sound_sfx_riser">Riser</string>
+    <string name="audio_sound_sfx_boom">Boom</string>
+    <string name="audio_sound_sfx_swish">Swish</string>
+    <string name="audio_sound_sfx_glitch">Glitch</string>
 </resources>

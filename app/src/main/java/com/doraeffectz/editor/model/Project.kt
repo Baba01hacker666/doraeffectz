@@ -52,7 +52,11 @@ enum class AspectRatio(val widthRatio: Int, val heightRatio: Int, val label: Str
     RATIO_4_3(4, 3, "4:3"),
     RATIO_3_4(3, 4, "3:4"),
     RATIO_4_5(4, 5, "4:5"),
-    RATIO_21_9(21, 9, "21:9");
+    RATIO_21_9(21, 9, "21:9"),
+    RATIO_2_1(2, 1, "2:1"),
+    RATIO_2_35_1(47, 20, "2.35:1"),
+    RATIO_1_85_1(37, 20, "1.85:1"),
+    RATIO_5_8(375, 812, "5.8\"");
 
     fun toFloat(): Float = widthRatio.toFloat() / heightRatio.toFloat()
 }

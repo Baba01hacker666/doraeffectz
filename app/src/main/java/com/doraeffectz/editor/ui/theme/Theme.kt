@@ -397,12 +397,21 @@ private val DoraeffectzShapes = Shapes(
 @Composable
 fun DoraeffectzTheme(
     appearanceMode: AppearanceMode = AppearanceMode.DARK,
+    accentHex: String? = null,
     content: @Composable () -> Unit
 ) {
     val resolvedMode = DoraeffectzThemeDefaults.resolveMode(appearanceMode)
-    CompositionLocalProvider(LocalDoraeffectzColors provides DoraeffectzThemeDefaults.colorsFor(resolvedMode)) {
+    val baseColors = DoraeffectzThemeDefaults.colorsFor(resolvedMode)
+    val themedColors = AccentPalettePolicy.apply(baseColors, accentHex)
+    val baseScheme = DoraeffectzThemeDefaults.colorSchemeFor(resolvedMode)
+    val themedScheme = if (themedColors == baseColors) {
+        baseScheme
+    } else {
+        AccentPalettePolicy.applyToColorScheme(baseScheme, themedColors)
+    }
+    CompositionLocalProvider(LocalDoraeffectzColors provides themedColors) {
         MaterialTheme(
-            colorScheme = DoraeffectzThemeDefaults.colorSchemeFor(resolvedMode),
+            colorScheme = themedScheme,
             typography = DoraeffectzTypography,
             shapes = DoraeffectzShapes,
             content = content
