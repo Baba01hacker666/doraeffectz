@@ -83,13 +83,17 @@ private val textSubMenu = listOf(
     SubMenuItem("tts", Icons.Default.RecordVoiceOver, R.string.tool_text_to_speech)
 )
 
-// Edit tab sub-menu (project and clip mode). The first four match the canonical
-// Edit sheet: split, trim, duplicate, speed.
-private val clipEditSubMenu = listOf(
+// Canonical Edit sheet actions: split, trim, duplicate, speed. Project mode
+// stays on these four so clip-only secondary tools do not crowd the sheet.
+private val canonicalEditSubMenu = listOf(
     SubMenuItem("split", Icons.AutoMirrored.Filled.CallSplit, R.string.tool_split),
     SubMenuItem("trim", Icons.Default.ContentCut, R.string.tool_trim),
     SubMenuItem("duplicate", Icons.Default.ContentCopy, R.string.tool_duplicate),
-    SubMenuItem("speed", Icons.Default.Speed, R.string.tool_speed),
+    SubMenuItem("speed", Icons.Default.Speed, R.string.tool_speed)
+)
+
+// Clip mode adds secondary edit workflows after the canonical four.
+private val clipEditSubMenu = canonicalEditSubMenu + listOf(
     SubMenuItem("merge", Icons.Default.Compress, R.string.tool_merge_next),
     SubMenuItem("freeze", Icons.Default.AcUnit, R.string.tool_freeze_frame),
     SubMenuItem("copy_fx", Icons.Default.FileCopy, R.string.tool_copy_effects),
@@ -178,6 +182,8 @@ internal fun visibleClipTabs(editorMode: EditorMode): List<TabItem> =
 internal fun projectTextActionIds(): Set<String> = projectTextSubMenu.mapTo(mutableSetOf()) { it.id }
 
 internal fun editActionIds(): List<String> = clipEditSubMenu.map { it.id }
+
+internal fun projectEditActionIds(): List<String> = canonicalEditSubMenu.map { it.id }
 
 internal fun effectsActionIds(): Set<String> = effectsSubMenu.mapTo(mutableSetOf()) { it.id }
 
@@ -270,7 +276,7 @@ fun BottomToolArea(
     // Resolve sub-menu for the currently active tab
     val subMenuItems: List<SubMenuItem>? = when {
         compactLocked -> null
-        activeTabId == "edit" -> clipEditSubMenu
+        activeTabId == "edit" -> if (isClipMode) clipEditSubMenu else canonicalEditSubMenu
         activeTabId == "effects" -> effectsSubMenu
         !isClipMode && activeTabId == "text" -> projectTextSubMenu
         !isClipMode && activeTabId == "project_tools" -> projectToolsSubMenu

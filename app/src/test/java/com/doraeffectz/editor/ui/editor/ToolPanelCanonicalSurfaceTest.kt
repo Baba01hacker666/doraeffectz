@@ -14,6 +14,14 @@ class ToolPanelCanonicalSurfaceTest {
     }
 
     @Test
+    fun projectEditMenuStaysOnTheCanonicalFourTools() {
+        assertEquals(
+            listOf("split", "trim", "duplicate", "speed"),
+            projectEditActionIds(),
+        )
+    }
+
+    @Test
     fun fxMenuSurfacesGradeTransitionsKeyframesAndEffects() {
         assertEquals(
             setOf("color_grade", "transition", "keyframes", "effects"),

@@ -294,10 +294,35 @@ class JvmVisualVerificationTest {
 
         if (managerAppeared) {
             // The sheet is still sliding in when its semantics node first
-            // appears; clicking mid-animation can miss the close target.
-            compose.waitForIdle()
-            compose.onNodeWithTag(DoraeffectzTestTags.MEDIA_MANAGER_CLOSE).performClick()
-            waitUntilNoExists(DoraeffectzTestTags.MEDIA_MANAGER_PANEL)
+            // appears; clicking mid-animation can miss the close target even
+            // after waitForIdle under Robolectric. Advance the frame clock to
+            // settle the enter slide, then retry the close tap once if needed.
+            var dismissed = false
+            repeat(2) {
+                if (!dismissed) {
+                    compose.waitForIdle()
+                    compose.mainClock.advanceTimeBy(400L)
+                    if (compose.onAllNodesWithTag(DoraeffectzTestTags.MEDIA_MANAGER_CLOSE)
+                            .fetchSemanticsNodes()
+                            .isNotEmpty()
+                    ) {
+                        compose.onNodeWithTag(DoraeffectzTestTags.MEDIA_MANAGER_CLOSE).performClick()
+                        compose.waitForIdle()
+                        compose.mainClock.advanceTimeBy(400L)
+                    }
+                    dismissed = runCatching {
+                        compose.waitUntil(2_500L) {
+                            compose.onAllNodesWithTag(DoraeffectzTestTags.MEDIA_MANAGER_PANEL)
+                                .fetchSemanticsNodes()
+                                .isEmpty()
+                        }
+                        true
+                    }.getOrDefault(false)
+                }
+            }
+            if (!dismissed) {
+                waitUntilNoExists(DoraeffectzTestTags.MEDIA_MANAGER_PANEL)
+            }
         }
 
         compose.waitUntil(6_000L) {
