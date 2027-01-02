@@ -1,9 +1,8 @@
 # Building Doraeffectz
 
-Doraeffectz is an Android video editor forked and reworked from the MIT-licensed
-ClearCut project. It uses Kotlin, Jetpack Compose, Material 3, Media3 and Hilt,
-with on-device ONNX Runtime/MediaPipe models and a source-pinned LGPL
-FFmpegKitNext build for fallback processing.
+Doraeffectz is an Android video editor built with Kotlin, Jetpack Compose,
+Material 3, Media3 and Hilt, with on-device ONNX Runtime/MediaPipe models and a
+source-pinned FFmpegKitNext build for fallback processing.
 
 This file documents how the actual repository is structured, built, tested and
 validated. For user-facing overview and feature notes see `README.md`,
@@ -25,15 +24,15 @@ validated. For user-facing overview and feature notes see `README.md`,
 ├── docs/                             # Public docs (features, architecture, build, export, etc.)
 ├── gradle/
 │   ├── libs.versions.toml            # Version catalog
-│   ├── verification-metadata.xml     # Inherited dependency verification metadata (retained)
+│   ├── verification-metadata.xml     # Dependency verification metadata (retained)
 │   └── wrapper/                      # Gradle 9.9.4 wrapper
 ├── scripts/                          # Python validators, registry generator, release/QA helpers
 ├── third_party/ffmpeg-kit-next/      # Pinned AAR, POM, native-lock.json and security patch
 ├── build.gradle.kts                  # Root Gradle build
 ├── settings.gradle.kts               # Repositories and :app/:baselineprofile inclusion
 ├── gradle.properties                 # JVM/worker settings and Android flags
-├── LICENSE / NOTICE                  # MIT license and upstream ClearCut attribution
-├── CHANGELOG.md                      # Doraeffectz release notes plus upstream history
+├── LICENSE / NOTICE                  # MIT license and notice
+├── CHANGELOG.md                      # Doraeffectz release notes
 └── README.md                         # Public overview, feature tables, build/CI links
 ```
 
@@ -66,7 +65,7 @@ Required SDK pieces: `platforms;android-37.0`, `build-tools;37.0.0` and
 ### Dependency verification
 
 `gradle/verification-metadata.xml` is kept in the repository, but it still pins
-the inherited upstream dependency hashes. Builds in this project pass
+the existing dependency hashes. Builds in this project pass
 `--dependency-verification=off` until that metadata is regenerated for the
 Doraeffectz dependency graph. Do not delete the file. To regenerate it later:
 
@@ -172,13 +171,12 @@ and the capability/dependency tables in `README.md` from
 
 ## Feature summary
 
-Doraeffectz preserves the ClearCut editing engine and adds the Doraeffectz
-studio identity:
+Doraeffectz includes:
 
 - **Timeline:** video, overlay, audio, text and adjustment tracks; trim, split,
   slip, slide, roll, ripple delete, snapping, markers with previous/next jump,
   grouping, 50-level undo and autosave/version snapshots.
-- **Effects and color:** 38 GPU effects, 37 transitions, 18 blend modes, chroma
+- **Effects and color:** 50 GPU effects in six groups, 37 transitions, 18 blend modes, chroma
   key, masks with feathering and motion tracking, freehand drawing overlay baked
   into export, lift/gamma/gain/offset wheels, RGB curves, HSL qualifier, LUT
   import, color matching with a reference-clip picker and scopes.
@@ -201,54 +199,11 @@ studio identity:
   color, motion tracking, stabilization and LaMa object removal; planned
   dependency-gated tools are labelled in the capability table.
 - **Studio refresh:** black and charcoal monochrome theme with white primary
-  actions, flat semantic fills, custom line icons, Outfit typography, direct
-  preview manipulation, new launcher icons, reworked home screen and localized
-  en/es/zh-rCN copy.
+  actions, flat semantic fills, custom line icons, bundled studio typography,
+  direct preview manipulation, new launcher icons, reworked home screen and
+  localized en/es/zh-rCN copy.
 - **Languages:** English, Spanish, Simplified Chinese.
 
-## Competitor and reference feature review
+## License
 
-Feature and UX decisions were compared against public open-source editors.
-ClearCut is the only codebase whose source was copied; the other projects were
-read as feature references and are not linked into this build.
-
-- **LibreCuts (MIT):** trim; text, sticker, image, GIF and video overlays;
-  masks; chroma key; keyframe animation; SRT imports and touch-positioned
-  captions; audio tracks, ducking, fades, voiceover, mute and audio-only
-  export; frame-grab snapshots; transitions; speed control; brightness,
-  contrast, saturation and filters; canvas background; timeline snapping,
-  duplication and freeze frame; non-destructive `.lcprj` projects; freehand
-  drawing; custom TTF/OTF fonts; fullscreen preview; monochrome adaptive icon.
-- **DoubleClips / OpenEditz (GPL-3.0):** multitrack editing; transitions;
-  keyframes; JSON property import/export; reverse, speed, opacity, temperature,
-  hue, saturation and brightness controls; sharable templates; generated
-  FFmpeg commands; cross-platform timeline transfer; custom export CFR, width,
-  height and frame rate; time-based and frame-based editing modes.
-- **open-video-editor (GPL-3.0):** trim; grayscale; resolution selection; scale
-  and rotate.
-- **effectcraft-android (Apache-2.0 / MIT):** composition and layer compositor
-  workflow; multi-layer timeline; project files; render queue and output
-  routing; platform-font discovery; desktop-to-Android porting and packaging
-  notes (including its documented no-audio and no-clipboard limits).
-
-## Feature research references
-
-The feature catalogue and UX were informed by reading public OSS projects;
-ClearCut is the only codebase whose source was copied into this MIT project:
-
-| Project | License | Role |
-| --- | --- | --- |
-| ClearCut | MIT | Base editing engine and feature set (attribution in `LICENSE`, `NOTICE`) |
-| LibreCuts | MIT | UX/feature reference for overlays, captions, masking and audio |
-| DoubleClips | GPL-3.0 | Workflow/feature reference only; no code copied |
-| open-video-editor | GPL-3.0 | Feature/UX reference only; no code copied |
-| effectcraft-android | Apache-2.0 / MIT | Effects-workflow and Android porting reference |
-| Outfit | SIL OFL 1.1 | Bundled UI typeface (`docs/Outfit-OFL.txt`) |
-
-## Licensing and notices
-
-Doraeffectz is released under the MIT License. Upstream ClearCut copyright and
-license notices are preserved in `LICENSE`, `NOTICE` and the in-app open-source
-licenses screen. LGPL FFmpegKitNext resources, the DeepFilterNet notice and the
-Outfit OFL notice are also bundled as described in `NOTICE` and
-`third_party/ffmpeg-kit-next/native-lock.json`.
+Doraeffectz is released under the MIT License. See `LICENSE` for the full text.

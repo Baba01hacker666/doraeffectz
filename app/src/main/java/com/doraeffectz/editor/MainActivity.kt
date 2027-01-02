@@ -90,7 +90,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
-            DoraeffectzTheme(appearanceMode = settings.appearanceMode) {
+            DoraeffectzTheme(
+                appearanceMode = settings.appearanceMode,
+                accentHex = settings.accentColor,
+            ) {
                 val navController = rememberNavController()
                 val currentBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = currentBackStackEntry?.destination?.route

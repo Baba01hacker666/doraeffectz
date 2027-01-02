@@ -1,8 +1,8 @@
 # Doraeffectz architecture
 
 Doraeffectz is a single-activity Android app written in Kotlin with Jetpack
-Compose, Material 3, Hilt and Media3. It keeps the ClearCut editing engine
-under a redesigned product identity and studio UI.
+Compose, Material 3, Hilt and Media3. It is built around a local-first editing
+engine and a monochrome studio UI.
 
 ## Module and source layout
 
@@ -13,7 +13,7 @@ app/
 │   ├── DoraeffectzApp.kt              # Application class, notification channels, Hilt entry point
 │   ├── ai/AiFeatures.kt               # Scene detection and high-level AI helpers
 │   ├── model/                         # Project, clip, track, effect, keyframe and export models
-│   ├── engine/                        # 235 Kotlin files with 76 injectable singletons
+│   ├── engine/                        # 238 Kotlin files with 76 injectable singletons
 │   │   ├── VideoEngine.kt             # Media3 playback and composition planning
 │   │   ├── TimelineExchangeEngine.kt  # OTIO/FCPXML/EDL/edit-decision JSON interchange
 │   │   ├── TimelineImportEngine.kt    # Guarded preview-first import and project creation
@@ -53,9 +53,9 @@ app/
 │   │   ├── export/                    # Export sheet, history section and batch export UI
 │   │   ├── mediapicker/               # System-picker media import UI
 │   │   ├── projects/                  # Projects/home dashboard
-│   │   ├── settings/                  # Settings, model management, privacy, licenses
+│   │   ├── settings/                  # Settings, model management, privacy and packs
 │   │   ├── icons/                     # Custom monochrome line-icon set (no Material icons)
-│   │   └── theme/                     # Material 3 scheme, tokens, Outfit type, chrome components
+│   │   └── theme/                     # Material 3 scheme, tokens, studio type, chrome components
 │   └── res/                           # Strings (en/es/zh-rCN), icons, XML colors and font files
 ├── schemas/                           # Committed Room schema history
 ├── src/test/                          # JVM/Robolectric tests and interchange fixtures
@@ -66,7 +66,7 @@ app/
 baselineprofile/                       # Macrobenchmark module and baseline profile generation
 gradle/                                # Version catalog, wrapper, verification metadata
 scripts/                               # Python validators, release tools and QA runners
-third_party/ffmpeg-kit-next/           # Pinned LGPL FFmpegKitNext AAR, lock and patch
+third_party/ffmpeg-kit-next/           # Pinned FFmpegKitNext AAR, lock and patch
 docs/                                  # Public feature, architecture, build, export and policy docs
 ```
 
@@ -88,7 +88,7 @@ docs/                                  # Public feature, architecture, build, ex
    composition (`CompositionBuilder`/`EffectBuilder`), applies audio/color/text
    overlays and writes output files. `ExportOutputVerifier` reads the finished
    file back to compare codec, resolution, duration and tracks with the request.
-   LGPL FFmpeg paths handle jobs Media3 Transformer does not cover.
+   FFmpeg paths handle jobs Media3 Transformer does not cover.
 5. **AI:** Models are explicit user downloads managed by
    `ModelDownloadManager`, with pinned checksums recorded in `docs/models.md`.
    Inference runs on-device (ONNX Runtime, MediaPipe, DeepFilterNet) and is
@@ -115,7 +115,7 @@ docs/                                  # Public feature, architecture, build, ex
   actions and restrained semantic status colors. `DoraeffectzThemeDefaults` maps
   them into Material 3 color schemes, high-contrast schemes and semantic tokens;
   feature surfaces use semantic tokens rather than raw palette values.
-- `Outfit` regular/medium/semibold/bold fonts are bundled and applied across the
+- Bundled regular/medium/semibold/bold studio fonts are applied across the
   Material 3 typography scale.
 - `Radius` stays within the 0/4/6/8/10/12dp scale, and `Spacing`, `Motion` and
   `Elevation` tokens provide shared geometry and animation defaults.
@@ -139,7 +139,7 @@ duplicating literals.
 ## Modular feature boundaries
 
 Small features keep pure logic separate from Compose wiring so they can be
-tested and changed independently:
+tested and changed in isolation:
 
 - **Color match:** `ColorMatchCandidates.kt` filters visible visual tracks into a
   bounded, ordered candidate list; `ColorMatchPanel.kt` renders the picker and
@@ -155,6 +155,21 @@ tested and changed independently:
   `ExportDrawingOverlay.kt` renders one alpha-correct bitmap overlay reused
   across exported frames. Stream-copy, mixed-render and resume fast paths are
   disabled when drawings exist.
+- **Canvas geometry:** `CanvasGeometry.kt` owns ratio parsing, nearest-ratio
+  snapping for decoded media dimensions and even-dimension canvas sizing for
+  every `AspectRatio` entry.
+- **Accent theming:** `AccentPalette.kt` defines the eight accent presets and
+  `AccentPalettePolicy`, which adjusts custom colors for WCAG AA text contrast
+  and updates the semantic colors and Material color scheme without changing the
+  dark-only appearance modes.
+- **Procedural audio:** `ProceduralAudioSynth.kt` deterministically synthesizes
+  the 20-entry music/SFX catalog as stereo 16-bit PCM WAV bytes with no bundled
+  sample assets; the audio panel writes the result to cache and inserts it as a
+  managed audio clip.
+- **Editing agent commands:** `AgentCommandParser.kt` turns a compact local
+  command language into typed `AgentAction` values; `EditorViewModel` executes
+  them through existing undo, trim, fade, speed and volume mutations, and
+  `AgentCommandSheet` provides the command palette surface.
 
 Each module has a focused JVM or Robolectric test, and
 `scripts/smart_headless_qa.py` maps changed files to those tests and the

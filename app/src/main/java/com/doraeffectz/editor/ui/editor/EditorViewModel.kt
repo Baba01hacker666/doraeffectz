@@ -122,7 +122,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.doraeffectz.editor.engine.EditingSuggestionEngine
-import com.doraeffectz.editor.engine.EffectPreviewRenderer
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
@@ -240,7 +239,8 @@ enum class PanelId {
     AI_THUMBNAIL, AUDIO_DESCRIPTION,
     COMMAND_PALETTE,
     STORYBOARD,
-    PROJECT_INSPECTOR
+    PROJECT_INSPECTOR,
+    AGENT_COMMAND
 }
 
 data class PanelVisibility(
@@ -901,6 +901,19 @@ class EditorViewModel @Inject constructor(
         acoustIdApiKey = { latestSettings?.acoustIdApiKey }
     )
 
+    val agentDelegate = AgentCommandDelegate(this, appContext)
+    val soundDelegate = ProceduralSoundDelegate(
+        appContext, viewModelScope, videoEngine, ::pauseIfPlaying, ::showToast, ::saveUndoState
+    ) { uri, durationMs, trackType -> addClipToTrack(uri, durationMs, trackType) }
+    val effectLibraryDelegate = EffectLibraryDelegate(
+        scope = viewModelScope,
+        settingsRepo = settingsRepo,
+        getSelectedClip = ::getSelectedClip,
+        extractThumbnail = { clip ->
+            videoEngine.extractThumbnail(clip.sourceUri, clip.trimStartMs * 1000L, 80, 45)
+        },
+    )
+
     // Whisper model state (exposed via delegate for UI binding)
     val whisperModelState get() = aiToolsDelegate.whisperModelState
     val whisperDownloadProgress get() = aiToolsDelegate.whisperDownloadProgress
@@ -1167,6 +1180,8 @@ class EditorViewModel @Inject constructor(
                 },
             ),
         )
+
+        effectLibraryDelegate.loadSaved()
 
         // Apply user settings (export defaults + auto-save)
         var appliedDefaults = false
@@ -3794,24 +3809,6 @@ class EditorViewModel @Inject constructor(
 
     fun stopTtsPreview() { ttsEngine.stopPreview() }
 
-    // --- Effect Previews ---
-    private val _effectPreviews = MutableStateFlow<Map<com.doraeffectz.editor.model.EffectType, android.graphics.Bitmap>>(emptyMap())
-    val effectPreviews: StateFlow<Map<com.doraeffectz.editor.model.EffectType, android.graphics.Bitmap>> = _effectPreviews.asStateFlow()
-
-    fun generateEffectPreviews() {
-        val clip = getSelectedClip() ?: return
-        viewModelScope.launch(Dispatchers.Default) {
-            val sourceFrame = videoEngine.extractThumbnail(clip.sourceUri, clip.trimStartMs * 1000L, 80, 45)
-                ?: return@launch
-            val previews = mutableMapOf<com.doraeffectz.editor.model.EffectType, android.graphics.Bitmap>()
-            for (effectType in EffectPreviewRenderer.PREVIEWABLE_EFFECTS) {
-                val preview = EffectPreviewRenderer.renderPreview(sourceFrame, effectType)
-                if (preview != null) previews[effectType] = preview
-            }
-            _effectPreviews.value = previews
-        }
-    }
-
     // --- Effect Library ---
     fun showEffectLibrary() = showPanel(PanelId.EFFECT_LIBRARY)
     fun hideEffectLibrary() = hidePanel(PanelId.EFFECT_LIBRARY)
@@ -6124,16 +6121,6 @@ class EditorViewModel @Inject constructor(
             delay(durationMs)
             _state.update { it.copy(toastMessage = null) }
         }
-    }
-
-    // --- Favorite/Recent Effects ---
-
-    fun toggleEffectFavorite(effectType: EffectType) {
-        viewModelScope.launch { settingsRepo.toggleFavoriteEffect(effectType.name) }
-    }
-
-    fun trackEffectUsage(effectType: EffectType) {
-        viewModelScope.launch { settingsRepo.addRecentEffect(effectType.name) }
     }
 
     private fun clipHasVisual(clip: Clip): Boolean = videoEngine.hasVisualTrack(clip.sourceUri)

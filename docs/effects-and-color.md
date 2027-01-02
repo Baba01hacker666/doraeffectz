@@ -1,19 +1,20 @@
 # Effects and color
 
-Checked against Doraeffectz v1.0.0 on December 24, 2026.
+Checked against Doraeffectz v1.0.0 on January 2, 2027.
 
 Effects, transitions and color tools all run on the GPU as OpenGL ES 3.0 shaders. Select a clip and open **Effects** in the bottom bar to add them.
 
 ## Video effects
 
-There are 38 video effects in five groups. Most have sliders, and each one can be switched off without removing it.
+There are 50 video effects in six groups. Most have sliders, and each one can be switched off without removing it. The Effects browser shows live thumbnail previews of the selected clip, category chips with counts, favorites and recent looks, search, and an applied-effects strip for toggling, adjusting or removing each layer.
 
 | Group | Effects |
 | --- | --- |
-| Color | Brightness, Contrast, Exposure, Gamma, Highlights, Saturation, Shadows, Temperature, Tint, Vibrance |
-| Filters | Cool Tone, Cyberpunk, Film Grain, Grayscale, Invert, Light Leak, Noir, Posterize, Sepia, Sharpen, VHS/Retro, Vignette, Vintage, Warm Tone |
-| Blur | Gaussian Blur, Mosaic, Motion Blur, Radial Blur, Tilt Shift, Tracked Mosaic |
-| Distortion | Chromatic Aberration, Fisheye, Glitch, Mirror, Pixelate, Wave |
+| Color | Brightness, Contrast, Duotone, Exposure, Gamma, Highlights, Saturation, Shadows, Temperature, Tint, Vibrance |
+| Filters | Cool Tone, Cyberpunk, Film Grain, Grayscale, Halftone, Invert, Light Leak, Noir, Old Film, Polaroid, Posterize, Scanline, Sepia, Sharpen, VHS/Retro, Vignette, Vintage, Warm Tone |
+| Blur | Bokeh, Gaussian Blur, Glow, Mosaic, Motion Blur, Radial Blur, Tilt Shift, Tracked Mosaic |
+| Distortion | Chromatic Aberration, Fisheye, Glitch, Kaleidoscope, Mirror, Pixelate, Wave |
+| Stylize | Film Strip, Letterbox, Neon, Sketch |
 | Keying | Chroma Key, BG Removal |
 
 Speed and Reverse live in the same list under Speed. Speed runs from 0.1x to 100x, with ramp curves and 14 presets.
@@ -23,7 +24,10 @@ A few notes on specific effects:
 - **Chroma Key** keys in YCbCr with a soft edge and removes green or blue spill.
 - **BG Removal** uses the MediaPipe selfie segmentation model, which you download once from Settings.
 - **Film Grain** is heavier in shadows than in highlights and moves from frame to frame.
-- **Tracked Mosaic** pixelates a tracked object as it moves, for hiding a face or a license plate.
+- **Tracked Mosaic** pixelates a tracked object as it moves, for hiding a face or a number plate.
+- **Glow** and **Bokeh** bloom highlights and soften the frame with adjustable thresholds and light-spot size.
+- **Duotone**, **Old Film**, **Scanline**, **Polaroid**, **Halftone**, **Film Strip**, **Letterbox**, **Neon**, **Sketch** and **Kaleidoscope** add film-print and graphic looks while preserving source alpha.
+- The film and stylize shaders are implemented in Kotlin/GLSL for Doraeffectz.
 
 Effects on an adjustment track apply to every clip under them, for as long as the adjustment clip lasts. One that covers only part of a clip changes just that stretch, in the preview and the export.
 
@@ -65,7 +69,7 @@ The histogram, waveform and vectorscope read the selected clip's frame at the pl
 ## Saving and sharing looks
 
 - Copy a clip's effects and paste them onto another clip.
-- Mark effects as favorites. Doraeffectz also keeps a list of the ones you used recently.
+- Mark effects as favorites (the heart on each preview card) and filter the browser by All, Favorites or Recent. Doraeffectz keeps up to 20 recent looks.
 - Export a clip's effects as an `.ncfx` file to share them. A LUT the effects use travels inside the file, and importing it installs the LUT into Doraeffectz's own storage.
 - Import `.ncstyle` packs of caption and text styles into the style gallery.
 
@@ -77,14 +81,14 @@ To see everything you've installed, open **Settings > Installed packs**. Templat
 
 `Stabilize` in AI Tools measures camera shake from the clip itself and counters it with a small crop. Its settings can be kept as a profile. `Export profile` saves an `.ncstabilization` file and `Import profile` reads one back. You see what a profile holds before it's used, and nothing changes until you tap `Activate profile`. A profile file opened from another app gets the same review on the Projects screen.
 
-`Import profile` also reads Gyroflow project files (`.gyroflow`, format v4 and older). Doraeffectz turns the project's lens, sync, smoothing and zoom settings into an ordinary profile and lists anything it had to leave out:
+`Import profile` also reads external stabilization project files (format v4 and older). Doraeffectz turns the project's lens, sync, smoothing and zoom settings into an ordinary profile and lists anything it had to leave out:
 
-- Smoothness and the smoothing time become Doraeffectz's smoothing strength and window. Gyroflow smooths camera rotation from gyro data, while Doraeffectz smooths the shift it sees in the picture, so expect a close result rather than an identical one.
+- Smoothness and the smoothing time become Doraeffectz's smoothing strength and window. The project format smooths camera rotation from gyro data, while Doraeffectz smooths the shift it sees in the picture, so expect a close result rather than an identical one.
 - The zoom limit becomes a fixed crop, up to 130%.
 - The sync points become one offset, their median.
 - The lens name, focal length and first two distortion terms are kept with the stabilization. Doraeffectz doesn't undistort the picture.
 - Gyro data saved in the project is left out, and so are file paths and export settings.
 
-A project is refused, with a reason code in the dialog, when it carries script content, uses a format newer than v4 or holds a value outside Gyroflow's own ranges. It's also refused when it relies on something Doraeffectz can't reproduce, like horizon lock, a projection other than rectilinear, a digital or stretched lens, an extra rotation or offset, or animated framing. Turn those off in Gyroflow and export the project again. Files over 8 MB are refused too, so export the project without gyro data.
+A project is refused, with a reason code in the dialog, when it carries script content, uses a format newer than v4 or holds a value outside the format's own ranges. It's also refused when it relies on something Doraeffectz can't reproduce, like horizon lock, a projection other than rectilinear, a digital or stretched lens, an extra rotation or offset, or animated framing. Turn those off in the source app and export the project again. Files over 8 MB are refused too, so export the project without gyro data.
 
-Doraeffectz reads Gyroflow's file format to bring your settings over and doesn't include any of its code. [Gyroflow](https://github.com/gyroflow/gyroflow) is GPL-3.0 software made by its contributors.
+Doraeffectz reads the project format to bring your settings over and doesn't include any of its code. All code in this repository is MIT licensed.

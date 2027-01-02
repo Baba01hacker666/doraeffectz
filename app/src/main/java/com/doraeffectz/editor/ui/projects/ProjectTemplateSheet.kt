@@ -47,9 +47,16 @@ import com.doraeffectz.editor.ui.theme.Spacing
 private const val NEW_PROJECT_NAME_MAX_CHARS = 80
 
 private val NewProjectAspectRatios = listOf(
-    AspectRatio.RATIO_16_9,
     AspectRatio.RATIO_9_16,
+    AspectRatio.RATIO_16_9,
     AspectRatio.RATIO_1_1,
+    AspectRatio.RATIO_4_3,
+    AspectRatio.RATIO_2_1,
+    AspectRatio.RATIO_2_35_1,
+    AspectRatio.RATIO_1_85_1,
+    AspectRatio.RATIO_5_8,
+    AspectRatio.RATIO_3_4,
+    AspectRatio.RATIO_4_5,
     AspectRatio.RATIO_21_9,
 )
 

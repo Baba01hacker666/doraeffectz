@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -16,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.doraeffectz.editor.ui.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -24,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,7 +38,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.doraeffectz.editor.R
+import com.doraeffectz.editor.engine.AgentCommandParser
+import com.doraeffectz.editor.ui.theme.DoraeffectzPrimaryButton
+import com.doraeffectz.editor.ui.theme.DoraeffectzSecondaryButton
+import com.doraeffectz.editor.ui.theme.LocalDoraeffectzColors
+import com.doraeffectz.editor.ui.theme.Radius
 
 data class CommandEntry(
     val actionId: String,
@@ -118,6 +128,7 @@ object CommandRegistry {
         add(CommandEntry("noise_reduction", Icons.Default.GraphicEq, R.string.tool_reduce_noise, cat, requiresClip = true))
         add(CommandEntry("auto_edit", Icons.Default.AutoFixHigh, R.string.tool_auto_edit, cat))
         add(CommandEntry("beat_sync", Icons.Default.MusicNote, R.string.tool_beat_sync, cat))
+        add(CommandEntry("agent_command", Icons.Default.Code, R.string.tool_ai_agent_command, cat))
     }
 
     private fun MutableList<CommandEntry>.addToolCommands() {
@@ -154,6 +165,124 @@ object CommandRegistry {
             if (qi < q.length && c == q[qi]) qi++
         }
         return qi >= q.length
+    }
+}
+
+@Composable
+fun AgentCommandSheet(
+    hasSelectedClip: Boolean,
+    onRunCommand: (String) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalDoraeffectzColors.current
+    var command by rememberSaveable { mutableStateOf("") }
+    val examples = remember { AgentCommandParser.syntaxHints() }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+        color = colors.panel
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Code,
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(22.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.agent_command_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = stringResource(R.string.agent_command_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.subtext,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = command,
+                onValueChange = { command = it.take(200) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.agent_command_input_label)) },
+                placeholder = { Text(stringResource(R.string.agent_command_input_hint)) },
+                singleLine = true,
+                shape = RoundedCornerShape(Radius.sm),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = colors.text,
+                    unfocusedTextColor = colors.text,
+                    cursorColor = colors.accent,
+                    focusedBorderColor = colors.accent,
+                    unfocusedBorderColor = colors.cardStroke,
+                    focusedContainerColor = colors.panelRaised,
+                    unfocusedContainerColor = colors.panelRaised,
+                    focusedLabelColor = colors.accent,
+                    unfocusedLabelColor = colors.subtext,
+                    focusedPlaceholderColor = colors.overlayStrong,
+                    unfocusedPlaceholderColor = colors.overlayStrong
+                )
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(R.string.agent_command_help_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.subtext
+                )
+                Text(
+                    text = examples.joinToString("  ·  "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.overlayStrong,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (!hasSelectedClip) {
+                Text(
+                    text = stringResource(R.string.agent_command_needs_clip_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.subtext
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                DoraeffectzSecondaryButton(
+                    text = stringResource(R.string.agent_command_close),
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f)
+                )
+                DoraeffectzPrimaryButton(
+                    text = stringResource(R.string.agent_command_run),
+                    icon = Icons.Default.PlayArrow,
+                    onClick = {
+                        val trimmed = command.trim()
+                        if (trimmed.isNotEmpty()) {
+                            onRunCommand(trimmed)
+                            command = ""
+                        }
+                    },
+                    enabled = command.isNotBlank(),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
     }
 }
 

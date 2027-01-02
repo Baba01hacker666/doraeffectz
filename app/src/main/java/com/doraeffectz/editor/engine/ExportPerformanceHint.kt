@@ -127,7 +127,9 @@ internal class ExportPerformanceHint(private val context: Context) {
 
     fun close() {
         finished = true
-        session?.let { runCatching { it.close() } }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            session?.let { runCatching { it.close() } }
+        }
         session = null
     }
 

@@ -723,6 +723,7 @@ fun EditorScreen(
                 "marker_list" -> viewModel.showMarkerList()
                 "project_inspector" -> viewModel.showProjectInspector()
                 "ai_hub" -> viewModel.showAiToolsPanel()
+                "agent_command" -> viewModel.showAgentCommand()
                 "cut_assistant" -> viewModel.proposeCutsForReview()
                 "auto_captions" -> viewModel.runAiTool("auto_captions")
                 "scene_detect" -> viewModel.runAiTool("scene_detect")

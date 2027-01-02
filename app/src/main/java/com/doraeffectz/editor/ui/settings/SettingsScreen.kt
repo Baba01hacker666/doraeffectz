@@ -51,6 +51,7 @@ import androidx.core.content.ContextCompat
 import com.doraeffectz.editor.BuildConfig
 import com.doraeffectz.editor.DoraeffectzApp
 import com.doraeffectz.editor.R
+import com.doraeffectz.editor.engine.AccentColorHex
 import com.doraeffectz.editor.engine.AppearanceMode
 import com.doraeffectz.editor.engine.AppSettings
 import com.doraeffectz.editor.engine.AssetChoice
@@ -62,6 +63,8 @@ import com.doraeffectz.editor.engine.whisper.WhisperLanguages
 import com.doraeffectz.editor.engine.whisper.WhisperModelState
 import com.doraeffectz.editor.model.*
 import com.doraeffectz.editor.ui.DoraeffectzTestTags
+import com.doraeffectz.editor.ui.theme.AccentPalettePolicy
+import com.doraeffectz.editor.ui.theme.AccentPreset
 import com.doraeffectz.editor.ui.theme.DoraeffectzAccents
 import com.doraeffectz.editor.ui.theme.DoraeffectzChromeIconButton
 import com.doraeffectz.editor.ui.theme.DoraeffectzDialogIcon
@@ -564,6 +567,68 @@ fun SettingsScreen(
                 options = appearanceModes.map { it.displayLabel() },
                 onSelected = { index -> viewModel.setAppearanceMode(appearanceModes[index]) }
             )
+            SettingsChoiceHeader(
+                icon = Icons.Default.Palette,
+                accent = DoraeffectzAccents.Pink,
+                label = stringResource(R.string.settings_accent_color),
+                description = stringResource(R.string.settings_accent_color_description)
+            )
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AccentPreset.entries.forEach { preset ->
+                    val chipColor = if (preset.hex.isEmpty()) {
+                        LocalDoraeffectzColors.current.accent
+                    } else {
+                        AccentPalettePolicy.parseColor(preset.hex) ?: LocalDoraeffectzColors.current.accent
+                    }
+                    DoraeffectzFilterChip(
+                        selected = preset.matches(settings.accentColor),
+                        onClick = { viewModel.setAccentColor(preset.hex) },
+                        text = stringResource(preset.labelRes),
+                        accent = chipColor,
+                        icon = if (preset.matches(settings.accentColor)) Icons.Default.Check else null
+                    )
+                }
+            }
+            var accentInput by remember(settings.accentColor) { mutableStateOf(settings.accentColor) }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = accentInput,
+                    onValueChange = { accentInput = it.take(7) },
+                    modifier = Modifier.weight(1f),
+                    label = { Text(stringResource(R.string.settings_accent_custom_label)) },
+                    placeholder = { Text(stringResource(R.string.settings_accent_custom_hint)) },
+                    singleLine = true,
+                    isError = !AccentColorHex.isBlankOrValid(accentInput),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = LocalDoraeffectzColors.current.text,
+                        unfocusedTextColor = LocalDoraeffectzColors.current.text,
+                        cursorColor = LocalDoraeffectzColors.current.accent,
+                        focusedBorderColor = LocalDoraeffectzColors.current.accent,
+                        unfocusedBorderColor = LocalDoraeffectzColors.current.cardStroke,
+                        focusedContainerColor = LocalDoraeffectzColors.current.panelRaised,
+                        unfocusedContainerColor = LocalDoraeffectzColors.current.panelRaised,
+                        focusedPlaceholderColor = LocalDoraeffectzColors.current.overlayStrong,
+                        unfocusedPlaceholderColor = LocalDoraeffectzColors.current.overlayStrong,
+                    )
+                )
+                DoraeffectzSecondaryButton(
+                    text = stringResource(R.string.settings_accent_apply),
+                    onClick = { viewModel.setAccentColor(accentInput) },
+                    enabled = AccentColorHex.isBlankOrValid(accentInput)
+                )
+            }
         }
 
         // Editor

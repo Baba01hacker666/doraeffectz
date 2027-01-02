@@ -64,6 +64,8 @@ data class AppSettings(
     val includeDiagnosticRawErrorText: Boolean = false,
     val includeDiagnosticHeapDump: Boolean = false,
     val appearanceMode: AppearanceMode = AppearanceMode.DARK,
+    /** Optional custom accent as canonical `#RRGGBB`; blank keeps the brand accent. */
+    val accentColor: String = "",
     // Opt-in passive update check for sideload / GitHub-release installs. Off by
     // default so no network request is ever made without explicit consent.
     val updateCheckEnabled: Boolean = false,
@@ -120,6 +122,7 @@ internal object SettingsPreferenceKeys {
     val INCLUDE_DIAGNOSTIC_RAW_ERROR_TEXT = booleanPreferencesKey("include_diagnostic_raw_error_text")
     val INCLUDE_DIAGNOSTIC_HEAP_DUMP = booleanPreferencesKey("include_diagnostic_heap_dump")
     val APPEARANCE_MODE = stringPreferencesKey("appearance_mode")
+    val ACCENT_COLOR = stringPreferencesKey("accent_color")
     val UPDATE_CHECK_ENABLED = booleanPreferencesKey("update_check_enabled")
     val MEDIA_PIPE_CONSENT_VERSION = intPreferencesKey("mediapipe_consent_version")
 }
@@ -163,6 +166,7 @@ internal fun mapPreferencesToAppSettings(prefs: Preferences): AppSettings = AppS
     includeDiagnosticHeapDump = prefs[SettingsPreferenceKeys.INCLUDE_DIAGNOSTIC_HEAP_DUMP] ?: false,
     appearanceMode = prefs[SettingsPreferenceKeys.APPEARANCE_MODE]?.enumOrNull<AppearanceMode>()
         ?: AppearanceMode.DARK,
+    accentColor = AccentColorHex.normalize(prefs[SettingsPreferenceKeys.ACCENT_COLOR].orEmpty()) ?: "",
     updateCheckEnabled = prefs[SettingsPreferenceKeys.UPDATE_CHECK_ENABLED] ?: false,
     mediaPipeConsentVersion = prefs[SettingsPreferenceKeys.MEDIA_PIPE_CONSENT_VERSION]?.takeIf { it >= 0 } ?: 0,
 )
@@ -361,6 +365,17 @@ class SettingsRepository internal constructor(
 
     suspend fun updateAppearanceMode(value: AppearanceMode) {
         dataStore.edit { it[SettingsPreferenceKeys.APPEARANCE_MODE] = value.name }
+    }
+
+    suspend fun updateAccentColor(value: String) {
+        val normalized = AccentColorHex.normalize(value)
+        dataStore.edit { prefs ->
+            if (normalized == null) {
+                prefs.remove(SettingsPreferenceKeys.ACCENT_COLOR)
+            } else {
+                prefs[SettingsPreferenceKeys.ACCENT_COLOR] = normalized
+            }
+        }
     }
 
     suspend fun updateUpdateCheckEnabled(value: Boolean) {

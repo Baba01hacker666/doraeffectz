@@ -483,6 +483,90 @@ object EffectShaders {
         FRAG_LIGHT_LEAK, mapOf("uIntensity" to intensity)
     )
 
+    fun glow(intensity: Float, threshold: Float) = ShaderEffect(
+        FRAG_GLOW,
+        mapOf(
+            "uIntensity" to intensity.coerceIn(0f, 1f),
+            "uThreshold" to threshold.coerceIn(0f, 1f)
+        )
+    )
+
+    fun bokeh(intensity: Float, size: Float) = ShaderEffect(
+        FRAG_BOKEH,
+        mapOf(
+            "uIntensity" to intensity.coerceIn(0f, 1f),
+            "uSize" to size.coerceIn(2f, 12f)
+        )
+    )
+
+    fun kaleidoscope(segments: Float, rotation: Float) = ShaderEffect(
+        FRAG_KALEIDOSCOPE_EFFECT,
+        mapOf(
+            "uSegments" to segments.coerceIn(2f, 12f),
+            "uRotation" to rotation.coerceIn(0f, 1f)
+        )
+    )
+
+    fun halftone(size: Float, intensity: Float) = ShaderEffect(
+        FRAG_HALFTONE,
+        mapOf(
+            "uSize" to size.coerceIn(2f, 20f),
+            "uIntensity" to intensity.coerceIn(0f, 1f)
+        )
+    )
+
+    fun neon(intensity: Float, thickness: Float) = ShaderEffect(
+        FRAG_NEON,
+        mapOf(
+            "uIntensity" to intensity.coerceIn(0f, 1f),
+            "uThickness" to thickness.coerceIn(0.5f, 3f)
+        )
+    )
+
+    fun sketch(intensity: Float, detail: Float) = ShaderEffect(
+        FRAG_SKETCH,
+        mapOf(
+            "uIntensity" to intensity.coerceIn(0f, 1f),
+            "uDetail" to detail.coerceIn(0.5f, 3f)
+        )
+    )
+
+    fun duotone(intensity: Float) = ShaderEffect(
+        FRAG_DUOTONE, mapOf("uIntensity" to intensity.coerceIn(0f, 1f))
+    )
+
+    fun oldFilm(intensity: Float) = ShaderEffect(
+        FRAG_OLD_FILM, mapOf("uIntensity" to intensity.coerceIn(0f, 1f))
+    )
+
+    fun scanline(intensity: Float, lines: Float) = ShaderEffect(
+        FRAG_SCANLINE,
+        mapOf(
+            "uIntensity" to intensity.coerceIn(0f, 1f),
+            "uLines" to lines.coerceIn(100f, 600f)
+        )
+    )
+
+    fun letterbox(size: Float) = ShaderEffect(
+        FRAG_LETTERBOX, mapOf("uSize" to size.coerceIn(0f, 0.35f))
+    )
+
+    fun polaroid(size: Float, intensity: Float) = ShaderEffect(
+        FRAG_POLAROID,
+        mapOf(
+            "uSize" to size.coerceIn(0f, 0.3f),
+            "uIntensity" to intensity.coerceIn(0f, 1f)
+        )
+    )
+
+    fun filmStrip(size: Float, intensity: Float) = ShaderEffect(
+        FRAG_FILM_STRIP,
+        mapOf(
+            "uSize" to size.coerceIn(0f, 0.3f),
+            "uIntensity" to intensity.coerceIn(0f, 1f)
+        )
+    )
+
     // ─── New transition factory methods ─────────────────────────────────
 
     fun transitionDoorOpen(durationUs: Float) = ShaderEffect(
@@ -1368,6 +1452,203 @@ object EffectShaders {
         "  vec3 leak = vec3(1.0, 0.6, 0.2) * glow;\n" +
         "  vec3 result = 1.0 - (1.0 - c.rgb) * (1.0 - leak);\n" +
         "  fragColor = vec4(result, c.a);\n}"
+
+    // ─── Stylized effect fragment shaders ───────────────────────────
+
+    private const val FRAG_GLOW = H +
+        "uniform vec2 uResolution;\nuniform float uIntensity;\nuniform float uThreshold;\n" +
+        "void main() {\n" +
+        "  vec4 c = texture(uTexSampler, vTexCoord);\n" +
+        "  vec2 t = 2.5 / max(uResolution, vec2(1.0));\n" +
+        "  float threshold = clamp(uThreshold, 0.0, 0.95);\n" +
+        "  vec3 sum = max(c.rgb - vec3(threshold), vec3(0.0));\n" +
+        "  for (int i = 0; i < 8; i++) {\n" +
+        "    float a = float(i) * 0.78539816;\n" +
+        "    vec2 off = vec2(cos(a), sin(a)) * t * 2.0;\n" +
+        "    vec3 s = texture(uTexSampler, clamp(vTexCoord + off, 0.0, 1.0)).rgb;\n" +
+        "    sum += max(s - vec3(threshold), vec3(0.0));\n" +
+        "  }\n" +
+        "  sum /= 9.0;\n" +
+        "  vec3 result = clamp(c.rgb + sum * (0.8 + uIntensity * 1.7), 0.0, 1.0);\n" +
+        "  fragColor = vec4(result, c.a);\n}"
+
+    private const val FRAG_BOKEH = H +
+        "uniform vec2 uResolution;\nuniform float uIntensity;\nuniform float uSize;\n" +
+        "void main() {\n" +
+        "  vec4 c = texture(uTexSampler, vTexCoord);\n" +
+        "  float radius = clamp(uSize, 1.0, 16.0);\n" +
+        "  vec2 t = vec2(radius) / max(uResolution, vec2(1.0));\n" +
+        "  vec3 sum = vec3(0.0);\n" +
+        "  float wsum = 0.0;\n" +
+        "  for (int i = 0; i < 16; i++) {\n" +
+        "    float a = float(i) * 0.39269908;\n" +
+        "    float ring = mod(float(i), 2.0) < 0.5 ? 0.55 : 1.0;\n" +
+        "    vec2 off = vec2(cos(a), sin(a)) * t * ring;\n" +
+        "    vec3 s = texture(uTexSampler, clamp(vTexCoord + off, 0.0, 1.0)).rgb;\n" +
+        "    sum += s;\n" +
+        "    wsum += 1.0;\n" +
+        "  }\n" +
+        "  vec3 blurred = sum / max(wsum, 1.0);\n" +
+        "  float k = clamp(uIntensity, 0.0, 1.0);\n" +
+        "  vec3 result = mix(c.rgb, max(c.rgb * 0.92, blurred * 1.1), k);\n" +
+        "  fragColor = vec4(clamp(result, 0.0, 1.0), c.a);\n}"
+
+    private const val FRAG_KALEIDOSCOPE_EFFECT = H +
+        "uniform vec2 uResolution;\nuniform float uSegments;\nuniform float uRotation;\n" +
+        "void main() {\n" +
+        "  vec4 c = texture(uTexSampler, vTexCoord);\n" +
+        "  vec2 p = vTexCoord - 0.5;\n" +
+        "  float aspect = uResolution.x / max(uResolution.y, 1.0);\n" +
+        "  p.x *= aspect;\n" +
+        "  float n = max(floor(uSegments + 0.5), 2.0);\n" +
+        "  float sector = 6.2831853 / n;\n" +
+        "  float angle = atan(p.y, p.x) + uRotation * 6.2831853;\n" +
+        "  angle = abs(mod(angle, sector) - sector * 0.5);\n" +
+        "  vec2 q = vec2(cos(angle), sin(angle)) * length(p);\n" +
+        "  q.x /= max(aspect, 0.0001);\n" +
+        "  vec4 sampled = texture(uTexSampler, clamp(q + 0.5, 0.0, 1.0));\n" +
+        "  fragColor = vec4(sampled.rgb, c.a);\n}"
+
+    private const val FRAG_HALFTONE = H +
+        "uniform vec2 uResolution;\nuniform float uSize;\nuniform float uIntensity;\n" +
+        "void main() {\n" +
+        "  vec4 c = texture(uTexSampler, vTexCoord);\n" +
+        "  float cell = max(uSize, 2.0);\n" +
+        "  vec2 px = vTexCoord * max(uResolution, vec2(1.0));\n" +
+        "  vec2 local = mod(px, cell) - cell * 0.5;\n" +
+        "  float dist = length(local) / (cell * 0.5);\n" +
+        "  float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));\n" +
+        "  float radius = clamp((1.0 - lum) * 0.92, 0.02, 0.98);\n" +
+        "  float dotMask = 1.0 - smoothstep(radius - 0.06, radius + 0.06, dist);\n" +
+        "  vec3 printed = mix(vec3(0.96), c.rgb * 0.45, dotMask);\n" +
+        "  vec3 result = mix(c.rgb, printed, clamp(uIntensity, 0.0, 1.0));\n" +
+        "  fragColor = vec4(clamp(result, 0.0, 1.0), c.a);\n}"
+
+    private const val FRAG_NEON = H +
+        "uniform vec2 uResolution;\nuniform float uIntensity;\nuniform float uThickness;\n" +
+        "void main() {\n" +
+        "  vec4 c = texture(uTexSampler, vTexCoord);\n" +
+        "  vec2 t = max(uThickness, 0.5) / max(uResolution, vec2(1.0));\n" +
+        "  vec3 w = vec3(0.2126, 0.7152, 0.0722);\n" +
+        "  float tl = dot(texture(uTexSampler, vTexCoord + vec2(-t.x, -t.y)).rgb, w);\n" +
+        "  float tc = dot(texture(uTexSampler, vTexCoord + vec2(0.0, -t.y)).rgb, w);\n" +
+        "  float tr = dot(texture(uTexSampler, vTexCoord + vec2(t.x, -t.y)).rgb, w);\n" +
+        "  float ml = dot(texture(uTexSampler, vTexCoord + vec2(-t.x, 0.0)).rgb, w);\n" +
+        "  float mr = dot(texture(uTexSampler, vTexCoord + vec2(t.x, 0.0)).rgb, w);\n" +
+        "  float bl = dot(texture(uTexSampler, vTexCoord + vec2(-t.x, t.y)).rgb, w);\n" +
+        "  float bc = dot(texture(uTexSampler, vTexCoord + vec2(0.0, t.y)).rgb, w);\n" +
+        "  float br = dot(texture(uTexSampler, vTexCoord + vec2(t.x, t.y)).rgb, w);\n" +
+        "  float gx = -tl - 2.0 * ml - bl + tr + 2.0 * mr + br;\n" +
+        "  float gy = -tl - 2.0 * tc - tr + bl + 2.0 * bc + br;\n" +
+        "  float edge = smoothstep(0.08, 0.55, clamp(length(vec2(gx, gy)) * 0.8, 0.0, 1.0));\n" +
+        "  float lum = dot(c.rgb, w);\n" +
+        "  vec3 neonColor = mix(vec3(0.0, 0.9, 1.0), vec3(1.0, 0.15, 0.85), clamp(vTexCoord.x * 0.7 + lum * 0.3, 0.0, 1.0));\n" +
+        "  float k = clamp(uIntensity, 0.0, 1.0);\n" +
+        "  vec3 result = c.rgb * (1.0 - k * 0.7) + neonColor * edge * k * 1.8;\n" +
+        "  fragColor = vec4(clamp(result, 0.0, 1.0), c.a);\n}"
+
+    private const val FRAG_SKETCH = H +
+        "uniform vec2 uResolution;\nuniform float uIntensity;\nuniform float uDetail;\n" +
+        "void main() {\n" +
+        "  vec4 c = texture(uTexSampler, vTexCoord);\n" +
+        "  vec2 t = (0.8 + uDetail * 0.7) / max(uResolution, vec2(1.0));\n" +
+        "  vec3 w = vec3(0.2126, 0.7152, 0.0722);\n" +
+        "  float l = dot(c.rgb, w);\n" +
+        "  float lx = dot(texture(uTexSampler, clamp(vTexCoord + vec2(t.x, 0.0), 0.0, 1.0)).rgb, w);\n" +
+        "  float ly = dot(texture(uTexSampler, clamp(vTexCoord + vec2(0.0, t.y), 0.0, 1.0)).rgb, w);\n" +
+        "  float edge = clamp(sqrt((lx - l) * (lx - l) + (ly - l) * (ly - l)) * 6.0, 0.0, 1.0);\n" +
+        "  float line = 1.0 - smoothstep(0.15, 0.7, edge);\n" +
+        "  vec3 paper = vec3(0.96, 0.95, 0.92);\n" +
+        "  vec3 sketch = paper * mix(0.35, 1.0, line);\n" +
+        "  vec3 result = mix(c.rgb, sketch, clamp(uIntensity, 0.0, 1.0));\n" +
+        "  fragColor = vec4(clamp(result, 0.0, 1.0), c.a);\n}"
+
+    private const val FRAG_DUOTONE = H +
+        "uniform float uIntensity;\n" +
+        "void main() {\n" +
+        "  vec4 c = texture(uTexSampler, vTexCoord);\n" +
+        "  float y = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));\n" +
+        "  vec3 shadows = vec3(0.06, 0.08, 0.24);\n" +
+        "  vec3 highlights = vec3(1.0, 0.86, 0.62);\n" +
+        "  vec3 duo = mix(shadows, highlights, smoothstep(0.0, 1.0, y));\n" +
+        "  vec3 result = mix(c.rgb, duo, clamp(uIntensity, 0.0, 1.0));\n" +
+        "  fragColor = vec4(result, c.a);\n}"
+
+    private const val FRAG_OLD_FILM = H +
+        "uniform vec2 uResolution;\nuniform float uIntensity;\nuniform float uTime;\n" +
+        "float hash(vec2 p) {\n" +
+        "  vec3 p3 = fract(vec3(p.xyx) * 0.1031);\n" +
+        "  p3 += dot(p3, p3.yzx + 33.33);\n" +
+        "  return fract((p3.x + p3.y) * p3.z);\n" +
+        "}\n" +
+        "void main() {\n" +
+        "  vec4 c = texture(uTexSampler, vTexCoord);\n" +
+        "  float k = clamp(uIntensity, 0.0, 1.0);\n" +
+        "  float y = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));\n" +
+        "  vec3 sepia = vec3(y * 1.08, y * 0.92, y * 0.70);\n" +
+        "  vec2 px = vTexCoord * max(uResolution, vec2(1.0));\n" +
+        "  float frame = floor(uTime * 18.0);\n" +
+        "  float scratch = step(0.996, hash(vec2(floor(px.x * 0.5), frame))) * 0.35 * k;\n" +
+        "  float dust = step(0.998, hash(floor(px * 0.5))) * 0.25 * k;\n" +
+        "  float flicker = 1.0 + (hash(vec2(frame, 7.0)) - 0.5) * 0.14 * k;\n" +
+        "  float vig = 1.0 - smoothstep(0.35, 0.9, length(vTexCoord - 0.5) * 1.414) * k * 0.75;\n" +
+        "  vec3 col = mix(c.rgb, sepia, k * 0.85) * flicker * vig + vec3(scratch + dust);\n" +
+        "  fragColor = vec4(clamp(col, 0.0, 1.0), c.a);\n}"
+
+    private const val FRAG_SCANLINE = H +
+        "uniform float uIntensity;\nuniform float uLines;\n" +
+        "void main() {\n" +
+        "  vec4 c = texture(uTexSampler, vTexCoord);\n" +
+        "  float line = 0.5 + 0.5 * sin(vTexCoord.y * max(uLines, 1.0) * 6.2831853);\n" +
+        "  float k = clamp(uIntensity, 0.0, 1.0);\n" +
+        "  float modulation = mix(1.0, 0.55 + 0.45 * line, k);\n" +
+        "  vec3 col = c.rgb * modulation;\n" +
+        "  col.r *= 1.0 + 0.03 * k;\n" +
+        "  col.b *= 1.0 - 0.03 * k;\n" +
+        "  fragColor = vec4(clamp(col, 0.0, 1.0), c.a);\n}"
+
+    private const val FRAG_LETTERBOX = H +
+        "uniform float uSize;\n" +
+        "void main() {\n" +
+        "  vec4 c = texture(uTexSampler, vTexCoord);\n" +
+        "  float bar = clamp(uSize, 0.0, 0.35);\n" +
+        "  float active = step(vTexCoord.y, bar) + step(1.0 - bar, vTexCoord.y);\n" +
+        "  float keep = 1.0 - clamp(active, 0.0, 1.0);\n" +
+        "  fragColor = vec4(c.rgb * keep, c.a);\n}"
+
+    private const val FRAG_POLAROID = H +
+        "uniform float uSize;\nuniform float uIntensity;\n" +
+        "void main() {\n" +
+        "  vec4 c = texture(uTexSampler, vTexCoord);\n" +
+        "  float m = clamp(uSize, 0.0, 0.35);\n" +
+        "  vec2 lo = vec2(m);\n" +
+        "  vec2 hi = vec2(1.0 - m, 1.0 - m * 1.8);\n" +
+        "  vec2 uv = (vTexCoord - lo) / max(hi - lo, vec2(0.001));\n" +
+        "  float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);\n" +
+        "  vec4 photo = texture(uTexSampler, clamp(uv, 0.0, 1.0));\n" +
+        "  float y = dot(photo.rgb, vec3(0.2126, 0.7152, 0.0722));\n" +
+        "  float k = clamp(uIntensity, 0.0, 1.0) * 0.65;\n" +
+        "  vec3 faded = mix(photo.rgb, vec3(y * 1.06 + 0.03, y * 0.96 + 0.02, y * 0.82), k);\n" +
+        "  vec3 frame = vec3(0.96, 0.94, 0.88);\n" +
+        "  vec3 result = mix(frame, faded, inside);\n" +
+        "  fragColor = vec4(result, c.a);\n}"
+
+    private const val FRAG_FILM_STRIP = H +
+        "uniform float uSize;\nuniform float uIntensity;\n" +
+        "void main() {\n" +
+        "  vec4 c = texture(uTexSampler, vTexCoord);\n" +
+        "  float border = clamp(uSize, 0.0, 0.3);\n" +
+        "  float side = min(vTexCoord.x, 1.0 - vTexCoord.x);\n" +
+        "  float edgeMask = 1.0 - step(border, side);\n" +
+        "  float rel = side / max(border, 0.001);\n" +
+        "  float holeY = abs(fract(vTexCoord.y * 8.0) - 0.5);\n" +
+        "  float hole = step(holeY, 0.24) * step(0.25, rel) * step(rel, 0.78);\n" +
+        "  float frameColor = mix(0.08, 0.94, hole);\n" +
+        "  float k = clamp(uIntensity, 0.0, 1.0);\n" +
+        "  vec3 strip = mix(c.rgb, vec3(frameColor), edgeMask * k);\n" +
+        "  float y = dot(strip, vec3(0.2126, 0.7152, 0.0722));\n" +
+        "  strip = mix(strip, vec3(y) * vec3(1.04, 0.98, 0.90), k * 0.3);\n" +
+        "  fragColor = vec4(clamp(strip, 0.0, 1.0), c.a);\n}"
 
     // ─── New transition fragment shaders ─────────────────────────────
 

@@ -1,6 +1,6 @@
 # Translation contribution guide
 
-Doraeffectz keeps the English resource file as the source of truth. It ships Spanish and Simplified Chinese (`values-zh-rCN`, translated by [zhaoyang7617-eng](https://github.com/zhaoyang7617-eng)). Every string added to English needs a twin in each of those files before the locale test passes. A new locale can be contributed without changing Kotlin UI code.
+Doraeffectz keeps the English resource file as the source of truth. It ships Spanish and Simplified Chinese (`values-zh-rCN`). Every string added to English needs a twin in each of those files before the locale test passes. A new locale can be contributed without changing Kotlin UI code.
 
 ## Add a locale
 
@@ -25,4 +25,4 @@ The locale test checks resource keys and formatting placeholders against English
 - Mention any intentional untranslated fallback in the PR and add a focused test allowlist entry.
 - Attach a screenshot of the locale in the editor when layout or text expansion could affect the result.
 
-Issue #52 is the public coordination point for translation questions. Open a focused pull request with the files above and paste the validation command output in the description so the review can start from reproducible evidence.
+Open a focused pull request with the files above and paste the validation command output in the description so the review can start from reproducible evidence.

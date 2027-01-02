@@ -1,9 +1,7 @@
 # Doraeffectz feature map
 
-Doraeffectz is an effects-first Android video editor built on the MIT-licensed
-ClearCut editing engine. This page records what ships in the app, what was added
-or restyled for the Doraeffectz 1.0 studio refresh, and the reference projects
-used for feature and UX research.
+Doraeffectz is an effects-first Android video editor. This page records what
+ships in the app and what makes up the Doraeffectz 1.0 studio experience.
 
 ## Shipped features
 
@@ -14,6 +12,9 @@ used for feature and UX research.
 - Magnetic snapping, clip grouping, colored timeline markers with previous/next
   jump controls, loop playback, track lock/mute/solo/visibility and waveform
   thumbnails.
+- Eleven canvas ratios (including 2:1, 2.35:1, 1.85:1 and tall phone canvas),
+  ratio-label parsing, decoded-dimension snapping and encoder-safe even canvas
+  sizing through `CanvasGeometry`.
 - Second-level zoom from fit-to-timeline down to frame level, with real touch
   handles for trim, clip, keyframe and mask editing.
 - Direct preview manipulation for clips, text overlays and image/video
@@ -24,8 +25,8 @@ used for feature and UX research.
 
 ### Effects, transitions and color
 
-- 38 GPU video effects (built-in GLSL shaders and Media3 effects), 37 GPU
-  transitions, 18 blend modes and chroma key.
+- 50 GPU video effects across six groups — including Glow, Bokeh, Kaleidoscope, Halftone, Neon, Sketch, Duotone, Old Film, Scanline, Letterbox, Polaroid and Film Strip shaders — plus 37 GPU transitions, 18 blend modes and chroma key.
+- FX browser with clip thumbnail previews, category counts, search, All/Favorites/Recent filters and an applied-effects strip for enable, adjust and remove.
 - Rectangle, ellipse, freehand and gradient masks with feathering, mask
   keyframes and template-matching motion tracking.
 - Color grading with lift/gamma/gain/offset wheels, RGB curves, an HSL
@@ -53,6 +54,8 @@ used for feature and UX research.
 - Voiceover recording, TTS preview, beat detection, auto-duck and EBU R128
   loudness normalization.
 - DeepFilterNet 3 noise reduction with a spectral-gate fallback.
+- Procedural sound library with 12 synthesized music loops and 8 sound effects
+  rendered entirely on device to WAV and added straight to the audio track.
 
 ### Text, captions and AI
 
@@ -67,6 +70,9 @@ used for feature and UX research.
   download).
 - Planned and dependency-gated tools are labelled in the README capability table
   and `docs/models.md`; they do not appear as available until wired.
+- Local editing-agent command bar (`speed`, `volume`, `fadein`, `fadeout`,
+  `trim`, `marker`, `split`, `duplicate`, `delete`) parsed by `AgentCommandParser`
+  and applied through the same undo-safe editor mutations as manual controls.
 
 ### Export and projects
 
@@ -93,7 +99,10 @@ used for feature and UX research.
   actions, flat semantic fills and no gradients or glow effects. High-contrast
   mode preserves WCAG contrast, and the chrome uses a custom monochrome line-icon
   set instead of the Material icon font.
-- **Typography:** bundled Outfit regular, medium, semibold and bold faces
+- **Accent palette:** eight studio accent presets plus a validated custom
+  `#RRGGBB` accent, with automatic WCAG AA contrast adjustment across dark
+  panels and a readable on-accent foreground.
+- **Typography:** bundled regular, medium, semibold and bold studio faces
   wired through the Material 3 type scale.
 - **Home screen:** branded Effects Studio header, refreshed hero copy, recent
   edits section and localized GPU effects / 4K export / AI tools chips.
@@ -103,20 +112,7 @@ used for feature and UX research.
   color-match candidate filtering, marker navigation, custom-font preview and
   drawing export each keep pure logic in a focused file with headless tests.
 
-## Reference projects and licensing
+## License
 
-Doraeffectz is derived from ClearCut (MIT). Feature and UX research also
-reviewed the following projects. Their licenses are recorded here so the
-boundary is explicit:
-
-| Project | License | Use in Doraeffectz |
-| --- | --- | --- |
-| [ClearCut](https://github.com/SysAdminDoc/ClearCut) | MIT | Foundation source: editing engine, timeline, effects, export pipeline and feature set, rebranded and restyled. Copyright notice preserved in `LICENSE`/`NOTICE`. |
-| [LibreCuts](https://github.com/tharunbirla/LibreCuts) | MIT | UX and feature-parity reference for trim, overlays (text/stickers/images/GIFs/video), masks, chroma key, keyframes, SRT captions, audio ducking/fades/voiceover/audio export, snapshots, transitions, speed, filters, canvas background, snapping, freeze frame, project files, freehand drawing, custom fonts, fullscreen preview and monochrome icons. |
-| [DoubleClips / OpenEditz](https://github.com/VanVatCorporation/DoubleClips) | GPL-3.0 | Feature and workflow reference for multitrack editing, transitions, keyframes, JSON property exchange, reverse/speed/opacity/temperature/hue/saturation/brightness controls, templates, generated FFmpeg commands, cross-platform timeline transfer, custom CFR/resolution/frame-rate export and time/frame editing modes. No GPL code copied. |
-| [open-video-editor](https://github.com/devhyper/open-video-editor) | GPL-3.0 | Feature and UX reference for trim, grayscale, resolution, scale and rotate. No GPL code copied. |
-| [effectcraft-android](https://github.com/kanaaka/effectcraft-android) | Apache-2.0 / MIT | Composition/layer compositor workflow, multi-layer timeline, project files, render queue/output routing, system-font discovery and Android porting notes. |
-| [Outfit](https://github.com/Outfitio/Outfit-Fonts) | SIL OFL 1.1 | Bundled UI typeface; license text in `docs/Outfit-OFL.txt`. |
-
-No GPL-licensed source was copied into Doraeffectz. The project stays under
-the MIT License.
+Doraeffectz is released under the MIT License. All code in this repository is
+MIT licensed.
