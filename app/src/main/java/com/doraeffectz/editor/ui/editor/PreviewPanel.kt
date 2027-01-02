@@ -710,7 +710,7 @@ fun PreviewPanel(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .verticalScroll(rememberScrollState())
-                                    .heightIn(min = maxHeight)
+                                    .heightIn(min = stageHeight)
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
